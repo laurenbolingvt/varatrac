@@ -280,8 +280,9 @@ async function loadMonth(year, month) {
 // Upsert a single day row. Caller passes partial fields; the rest are read
 // from the current React state via a closure built in the App component.
 async function upsertDay(year, month, day, fields) {
+  const { data: { user } } = await supabase.auth.getUser();
   const { error } = await supabase.from("entries").upsert(
-    { year, month, day, updated_at: new Date().toISOString(), ...fields },
+    { user_id: user.id, year, month, day, updated_at: new Date().toISOString(), ...fields },
     { onConflict: "user_id,year,month,day" }
   );
   if (error) console.error("upsertDay:", error);
