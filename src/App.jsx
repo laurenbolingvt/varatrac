@@ -7,8 +7,6 @@ const supabase = createClient(
   import.meta.env.VITE_SUPABASE_ANON_KEY
 );
 
-const YEAR = 2026;
-
 // MONTH_DATA: per-month accent/bg/text are intentional seasonal theming — kept as-is.
 // These are NOT replaced with tokens because each month should feel distinct.
 const MONTH_DATA = [
@@ -521,11 +519,11 @@ function MoodPicker({ day, rect, currentMoods, onToggle, onClose }) {
 }
 
 // ── MoodTab ───────────────────────────────────────────────────────────────────
-function MoodTab({ month, monthIdx, moodData, toggleMood }) {
+function MoodTab({ month, monthIdx, year, moodData, toggleMood }) {
   const [picker, setPicker] = useState(null);
   const Shape = SHAPES[month.shape];
   const today = new Date();
-  const todayDay = today.getMonth() === monthIdx && today.getFullYear() === YEAR ? today.getDate() : null;
+  const todayDay = today.getMonth() === monthIdx && today.getFullYear() === year ? today.getDate() : null;
 
   return (
     <div>
@@ -572,9 +570,9 @@ function MoodTab({ month, monthIdx, moodData, toggleMood }) {
 }
 
 // ── HabitsTab ─────────────────────────────────────────────────────────────────
-function HabitsTab({ month, monthIdx, habitData, sleepData, toggleHabit, updateSleep }) {
+function HabitsTab({ month, monthIdx, year, habitData, sleepData, toggleHabit, updateSleep }) {
   const today = new Date();
-  const todayDay = today.getMonth() === monthIdx && today.getFullYear() === YEAR ? today.getDate() : null;
+  const todayDay = today.getMonth() === monthIdx && today.getFullYear() === year ? today.getDate() : null;
   const initWS = todayDay ? Math.max(1, Math.min(todayDay - 3, month.days - 6)) : 1;
   const [ws, setWs] = useState(initWS);
 
@@ -769,7 +767,7 @@ function StatsTab({ month, moodData, habitData, sleepData }) {
 const DAY_NAMES = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 
 function formatEntryDate(day, monthIdx) {
-  return new Date(YEAR, monthIdx, day).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  return new Date(year, monthIdx, day).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 }
 
 function JournalEntry({ day, monthIdx, month, text, onSave, onBack, moodData, habitData }) {
@@ -847,7 +845,7 @@ function JournalEntry({ day, monthIdx, month, text, onSave, onBack, moodData, ha
       <div style={{ flex: 1, overflowY: "auto", position: "relative" }}>
         <div style={{ maxWidth: "680px", margin: "0 auto", padding: "0 0 120px", position: "relative" }}>
           <div style={{ padding: "28px 52px 8px 72px", fontFamily: "'Lora', serif" }}>
-            <div style={{ fontSize: "11px", color: month.accent, letterSpacing: "0.8px", textTransform: "uppercase", marginBottom: "4px", opacity: 0.7 }}>{YEAR}</div>
+            <div style={{ fontSize: "11px", color: month.accent, letterSpacing: "0.8px", textTransform: "uppercase", marginBottom: "4px", opacity: 0.7 }}>{year}</div>
             <h2 style={{ fontSize: "clamp(20px, 4vw, 28px)", fontWeight: "600", color: month.text, margin: 0, lineHeight: 1.2 }}>{formatEntryDate(day, monthIdx)}</h2>
           </div>
           <div style={{ position: "relative", padding: "16px 0 0" }}>
@@ -875,9 +873,9 @@ function JournalEntry({ day, monthIdx, month, text, onSave, onBack, moodData, ha
 }
 
 function JournalTab({ month, monthIdx, journalData, moodData, onOpenEntry }) {
-  const firstDow = new Date(YEAR, monthIdx, 1).getDay();
+  const firstDow = new Date(year, monthIdx, 1).getDay();
   const today    = new Date();
-  const todayDay = today.getMonth() === monthIdx && today.getFullYear() === YEAR ? today.getDate() : null;
+  const todayDay = today.getMonth() === monthIdx && today.getFullYear() === year ? today.getDate() : null;
   const cells    = [];
   for (let b = 0; b < firstDow; b++) cells.push(null);
   for (let d = 1; d <= month.days; d++) cells.push(d);
@@ -933,6 +931,7 @@ function JournalTab({ month, monthIdx, journalData, moodData, onOpenEntry }) {
 export default function App() {
   const today = new Date();
   const [session,     setSession]     = useState(undefined);
+  const [year, setYear] = useState(new Date().getFullYear());
   const [monthIdx,    setMonthIdx]    = useState(today.getMonth());
   const [tab,         setTab]         = useState("mood");
   const [moodData,    setMoodData]    = useState({});
@@ -958,28 +957,31 @@ export default function App() {
 
   useEffect(() => {
     if (!session) return;
-    loadMonth(YEAR, monthIdx + 1).then(({ moodData: m, habitData: h, sleepData: s, journalData: j }) => {
+    loadMonth(year, monthIdx + 1).then(({ moodData: m, habitData: h, sleepData: s, journalData: j }) => {
       setMoodData(m || {});
       setHabitData(h || {});
       setSleepData(s || {});
       setJournalData(j || {});
     });
-  }, [session, monthIdx]);
+  }, [session, monthIdx, year]);
 
   useEffect(() => {
-    if (navRef.current) {
+  if (navRef.current) {
+    const currentYear = new Date().getFullYear();
+    if (year === currentYear) {
       navRef.current.children[monthIdx]?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
     }
-  }, [monthIdx]);
+  }
+}, [monthIdx, year]);
 
   const upsert = useCallback((day, fields) => {
-    return upsertDay(YEAR, monthIdx + 1, day, {
+    return upsertDay(year, monthIdx + 1, day, {
       moods:        fields.moods        ?? (moodData[day]    || []),
       habits:       fields.habits       ?? (habitData[day]   || []),
       sleep_hours:  fields.sleep_hours  !== undefined ? fields.sleep_hours  : (sleepData[day]   ?? null),
       journal_text: fields.journal_text !== undefined ? fields.journal_text : (journalData[day] ?? null),
     });
-  }, [monthIdx, moodData, habitData, sleepData, journalData]);
+  }, [year, monthIdx, moodData, habitData, sleepData, journalData]);
 
   async function toggleMood(day, moodId) {
     const arr = moodData[day] ? [...moodData[day]] : [];
@@ -1033,6 +1035,22 @@ export default function App() {
       paddingBottom: "72px",
     }}>
 
+      {/* Year nav */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "12px", padding: "14px 14px 0" }}>
+        <button onClick={() => setYear(y => y - 1)} style={{
+          background: "none", border: "none", cursor: "pointer",
+          fontSize: "16px", color: "var(--vt-text-tertiary)", padding: "4px 8px", lineHeight: 1,
+        }}>‹</button>
+        <span style={{
+          fontFamily: "'DM Sans', sans-serif", fontSize: "13px", fontWeight: "500",
+          color: "var(--vt-text-tertiary)", letterSpacing: "0.08em", minWidth: "36px", textAlign: "center",
+        }}>{year}</span>
+        <button onClick={() => setYear(y => y + 1)} style={{
+          background: "none", border: "none", cursor: "pointer",
+          fontSize: "16px", color: "var(--vt-text-tertiary)", padding: "4px 8px", lineHeight: 1,
+        }}>›</button>
+      </div>
+
       {/* Month nav */}
       <div ref={navRef} style={{ display: "flex", gap: "2px", padding: "14px 14px 0", overflowX: "auto", scrollbarWidth: "none", WebkitOverflowScrolling: "touch" }}>
         {MONTH_DATA.map((m, i) => (
@@ -1053,7 +1071,7 @@ export default function App() {
         <div style={{ display: "flex", justifyContent: "center", marginBottom: "6px", opacity: 0.5 }}>
           <Shape filled={false} fillColor={month.accent} accent={month.accent} size={22} />
         </div>
-        <h1 style={{ fontFamily: "'Lora', serif", fontSize: "clamp(26px, 5.5vw, 40px)", fontWeight: "600", color: month.text, margin: "0 0 4px", letterSpacing: "-0.5px" }}>{month.name} {YEAR}</h1>
+        <h1 style={{ fontFamily: "'Lora', serif", fontSize: "clamp(26px, 5.5vw, 40px)", fontWeight: "600", color: month.text, margin: "0 0 4px", letterSpacing: "-0.5px" }}>{month.name} {year}</h1>
         <p style={{ color: "var(--vt-text-tertiary)", fontSize: "12px", margin: 0 }}>{logged} of {month.days} days logged</p>
       </div>
 
@@ -1075,8 +1093,8 @@ export default function App() {
 
       {/* Tab content */}
       <div style={{ padding: "0 14px", maxWidth: "720px", margin: "0 auto" }}>
-        {tab === "mood"    && <MoodTab    month={month} monthIdx={monthIdx} moodData={moodData}     toggleMood={toggleMood} />}
-        {tab === "habits"  && <HabitsTab  month={month} monthIdx={monthIdx} habitData={habitData}   sleepData={sleepData} toggleHabit={toggleHabit} updateSleep={updateSleep} />}
+        {tab === "mood" && <MoodTab month={month} monthIdx={monthIdx} year={year} moodData={moodData} toggleMood={toggleMood} />}
+        {tab === "habits" && <HabitsTab month={month} monthIdx={monthIdx} year={year} habitData={habitData} sleepData={sleepData} toggleHabit={toggleHabit} updateSleep={updateSleep} />}
         {tab === "journal" && <JournalTab month={month} monthIdx={monthIdx} journalData={journalData} moodData={moodData} onOpenEntry={day => setOpenEntry(day)} />}
         {tab === "stats"   && <StatsTab   month={month} moodData={moodData} habitData={habitData}   sleepData={sleepData} />}
       </div>
