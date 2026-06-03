@@ -1,0 +1,97 @@
+/* =============================================================
+   Varatrac Design Tokens — src/tokens.css
+   Auto dark/light mode via prefers-color-scheme.
+   Import this in main.jsx before anything else.
+   Never hardcode a color in App.jsx — use these variables.
+   ============================================================= */
+
+/* ── Light mode (default) ─────────────────────────────────── */
+:root {
+  /* Backgrounds */
+  --vt-bg-primary:    #F6F4F0;
+  --vt-bg-secondary:  #EAE7E0;
+  --vt-bg-tertiary:   #D8D4CC;
+
+  /* Text */
+  --vt-text-primary:   #2A2825;
+  --vt-text-secondary: #5A5550;
+  --vt-text-tertiary:  #9A9590;
+
+  /* Borders */
+  --vt-border:         #D8D4CC;
+  --vt-border-strong:  #C0BCBA;
+
+  /* Accent — never changes between modes */
+  --vt-accent:         #C8A96E;
+  --vt-accent-text:    #3A2A10;
+  --vt-accent-soft:    #E8D5B0;
+
+  /* Mood colors */
+  --vt-mood-joy:       #C8A96E;
+  --vt-mood-calm:      #7AAA8A;
+  --vt-mood-low:       #4A6080;
+  --vt-mood-anxious:   #B07A8A;
+  --vt-mood-foggy:     #8BADC0;
+  --vt-mood-stormy:    #2E3A5C;
+
+  /* Internal Weather — always dark regardless of system preference */
+  --vt-weather-bg:      #1C1F2E;
+  --vt-weather-surface: #2E3A5C;
+  --vt-weather-text:    #D4E4F0;
+  --vt-weather-muted:   #8BADC0;
+  --vt-weather-border:  #3A4A60;
+
+  /* Journal */
+  --vt-journal-bg:      #F6F4F0;
+  --vt-journal-rule:    #E0DDD8;
+  --vt-journal-margin:  #B07A8A;
+  --vt-journal-text:    #2A2825;
+
+  /* Border radius scale */
+  --vt-radius-sm: 8px;
+  --vt-radius-md: 12px;
+  --vt-radius-lg: 16px;
+  --vt-radius-xl: 24px;
+}
+
+/* ── Dark mode — fires automatically on iPhone in dark mode ── */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --vt-bg-primary:    #1C1F2E;
+    --vt-bg-secondary:  #252A3A;
+    --vt-bg-tertiary:   #2E3A5C;
+
+    --vt-text-primary:   #E8EAF0;
+    --vt-text-secondary: #A0AABC;
+    --vt-text-tertiary:  #607088;
+
+    --vt-border:         #3A4A60;
+    --vt-border-strong:  #4A6080;
+
+    /* Accent stays amber — always */
+    --vt-accent:         #C8A96E;
+    --vt-accent-text:    #F5ECD8;
+    --vt-accent-soft:    #3A2A10;
+
+    /* Mood colors — stormy inverts so it stays readable on dark bg */
+    --vt-mood-joy:       #C8A96E;
+    --vt-mood-calm:      #7AAA8A;
+    --vt-mood-low:       #8BADC0;
+    --vt-mood-anxious:   #B07A8A;
+    --vt-mood-foggy:     #4A6080;
+    --vt-mood-stormy:    #D4E4F0;
+
+    /* Weather world deepens slightly in dark mode */
+    --vt-weather-bg:      #13151F;
+    --vt-weather-surface: #1C1F2E;
+    --vt-weather-text:    #D4E4F0;
+    --vt-weather-muted:   #8BADC0;
+    --vt-weather-border:  #2E3A5C;
+
+    /* Journal */
+    --vt-journal-bg:      #1C1F2E;
+    --vt-journal-rule:    #2E3A5C;
+    --vt-journal-margin:  #B07A8A;
+    --vt-journal-text:    #E8EAF0;
+  }
+}
