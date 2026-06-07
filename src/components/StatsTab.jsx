@@ -1,4 +1,3 @@
-import { HABITS } from "../constants.js";
 import { resolveMoodColor } from "./shapes/index.jsx";
 
 // ── SleepScatter ──────────────────────────────────────────────────────────────
@@ -60,7 +59,7 @@ function SleepScatter({ month, sleepData }) {
 //   habitData            — { [day]: [habit_id, ...] }
 //   sleepData            — { [day]: number }
 //   userMoods            — [{ mood_id, name, color }] from Supabase
-export default function StatsTab({ month, moodData, habitData, sleepData, userMoods }) {
+export default function StatsTab({ month, moodData, habitData, sleepData, userMoods, habits }) {
   // Build mood counts keyed by mood_id
   const counts = {};
   userMoods.forEach(m => { counts[m.mood_id] = 0; });
@@ -75,11 +74,11 @@ export default function StatsTab({ month, moodData, habitData, sleepData, userMo
     : null;
 
   // Habit counts
-  const hCounts = {};
-  HABITS.forEach(h => { hCounts[h.id] = 0; });
-  Object.values(habitData).forEach(hs =>
-    (hs || []).forEach(id => { if (hCounts[id] !== undefined) hCounts[id]++; })
-  );
+ const hCounts = {};
+habits.forEach(h => { hCounts[h.habit_id] = 0; });
+Object.values(habitData).forEach(hs =>
+  (hs || []).forEach(id => { if (hCounts[id] !== undefined) hCounts[id]++; })
+);
 
   // Sleep average
   const sleepPoints = Object.values(sleepData).map(v => parseFloat(v)).filter(v => !isNaN(v) && v > 0);
@@ -132,13 +131,13 @@ export default function StatsTab({ month, moodData, habitData, sleepData, userMo
 
       {/* Habit completion */}
       <h3 style={{ fontFamily: "'Lora', serif", fontSize: "14px", color: "var(--vt-text-tertiary)", fontWeight: "400", letterSpacing: "0.4px", margin: "0 0 14px" }}>Habit Completion</h3>
-      {HABITS.map(h => {
-        const c   = hCounts[h.id];
+      {habits.map(h => {
+        const c   = hCounts[h.habit_id] ?? 0;
         const pct = (c / month.days) * 100;
         return (
-          <div key={h.id} style={{ marginBottom: "12px" }}>
+          <div key={h.habit_id} style={{ marginBottom: "12px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "5px" }}>
-              <span style={{ fontSize: "13px", color: "var(--vt-text-secondary)" }}>{h.icon} {h.name}</span>
+              <span style={{ fontSize: "13px", color: "var(--vt-text-secondary)" }}>{h.icon && `${h.icon} `}{h.name}</span>
               <span style={{ fontSize: "12px", color: "var(--vt-text-tertiary)" }}>{c}/{month.days}</span>
             </div>
             <div style={{ background: "var(--vt-bg-tertiary)", borderRadius: "6px", height: "8px", overflow: "hidden" }}>

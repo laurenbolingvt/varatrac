@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { HABITS } from "../constants.js";
+import { } from "../constants.js";
 import { resolveMoodColor } from "./shapes/index.jsx";
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

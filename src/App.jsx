@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase, loadMonth } from "./supabase.js";
-import { MONTH_DATA, DEFAULT_MOODS } from "./constants.js";
+import { MONTH_DATA, DEFAULT_MOODS, DEFAULT_HABITS } from "./constants.js";
 import { SHAPES, resolveMoodColor } from "./components/shapes/index.jsx";
 import LoginScreen from "./components/LoginScreen.jsx";
 import MoodTab     from "./components/MoodTab.jsx";
@@ -33,6 +33,7 @@ export default function App() {
   const [userMoods,    setUserMoods]    = useState([]);
   const [moodsLoading, setMoodsLoading] = useState(true);
   const [moodsError,   setMoodsError]   = useState(null);
+  const [userHabits, setUserHabits] = useState([]);
   const [moodDrawerOpen, setMoodDrawerOpen] = useState(false);
 
   // ── Google Fonts ───────────────────────────────────────────────────────────
@@ -51,15 +52,18 @@ export default function App() {
       const user = session?.user ?? null;
       setCurrentUser(user);
       if (user) loadUserMoods(user.id);
+                loadUserHabits(user.id);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       const user = session?.user ?? null;
       setCurrentUser(user);
       if (user) loadUserMoods(user.id);
+                loadUserHabits(user.id);
       if (!user) {
         setUserMoods([]);
         setMoodsLoading(false);
+        setUserHabits([]);
         // Clear all entry data on sign-out
         setMoodData({}); setHabitData({}); setSleepData({}); setJournalData({});
       }
@@ -158,8 +162,36 @@ export default function App() {
       setMoodsLoading(false);
     }
   }
+async function loadUserHabits(userId) {
+  // Seed if first time
+  const { count, error: countError } = await supabase
+    .from("user_habits")
+    .select("*", { count: "exact", head: true })
+    .eq("user_id", userId);
 
-  // ── saveMoods ──────────────────────────────────────────────────────────────
+  if (countError) { console.error("loadUserHabits count:", countError); return; }
+
+  if (count === 0) {
+    const seedRows = DEFAULT_HABITS.map(h => ({ ...h, user_id: userId }));
+    const { error: seedError } = await supabase
+      .from("user_habits")
+      .insert(seedRows);
+    if (seedError) { console.error("loadUserHabits seed:", seedError); return; }
+  }
+
+  // Fetch active habits
+  const { data, error } = await supabase
+    .from("user_habits")
+    .select("*")
+    .eq("user_id", userId)
+    .is("deleted_at", null)
+    .order("sort_order", { ascending: true });
+
+  if (error) { console.error("loadUserHabits fetch:", error); return; }
+  setUserHabits(data ?? []);
+}
+
+// ── saveMoods ──────────────────────────────────────────────────────────────
   // Validates, soft-deletes removed moods, upserts full ordered list.
   // Called by MoodDrawer via onSave prop. Returns { error } or { error: null }.
   async function saveMoods(editedMoods) {
@@ -348,6 +380,8 @@ export default function App() {
             month={month} monthIdx={monthIdx} year={year}
             habitData={habitData} sleepData={sleepData}
             toggleHabit={toggleHabit} updateSleep={updateSleep}
+            userHabits={userHabits}
+            onHabitsChange={() => loadUserHabits(currentUser.id)} 
           />
         )}
         {tab === "journal" && (
