@@ -429,6 +429,7 @@ async function loadUserHabits(userId) {
           text={journalData[openEntry] || ""}
           moodData={moodData} habitData={habitData}
           userMoods={userMoods}
+          userHabits={userHabits}
           onSave={text => updateJournal(openEntry, text)}
           onBack={() => setOpenEntry(null)}
         />

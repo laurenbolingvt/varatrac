@@ -1,12 +1,11 @@
 import { useState, useEffect, useRef } from "react";
-import { } from "../constants.js";
 import { resolveMoodColor } from "./shapes/index.jsx";
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 // ── JournalEntry ──────────────────────────────────────────────────────────────
 // Full-screen overlay for writing a single day's journal entry.
-function JournalEntry({ day, monthIdx, year, month, text, onSave, onBack, moodData, habitData, userMoods }) {
+function JournalEntry({ day, monthIdx, year, month, text, onSave, onBack, moodData, habitData, userMoods, userHabits }) {
   const [value, setValue] = useState(text || "");
   const timerRef          = useRef(null);
   const textareaRef       = useRef(null);
@@ -84,7 +83,7 @@ function JournalEntry({ day, monthIdx, year, month, text, onSave, onBack, moodDa
           )}
           {habitCount > 0 && (
             <span style={{ fontSize: "11px", color: "var(--vt-text-tertiary)", marginLeft: "auto" }}>
-              {habitCount}/{HABITS.length} habits ✓
+              {habitCount}/{userHabits.length} habits ✓
             </span>
           )}
         </div>
