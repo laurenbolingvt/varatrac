@@ -1,12 +1,17 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { supabase } from "../supabase.js";
 import { MAX_HABITS } from "../constants.js";
 
 export default function HabitDrawer({ habits, onClose, onSave, currentUser }) {
-  const [items, setItems]       = useState(habits.map(h => ({ ...h, _dirty: false })));
+  const [items, setItems]           = useState(habits.map(h => ({ ...h, _dirty: false })));
   const [hasUnsaved, setHasUnsaved] = useState(false);
-  const [saving, setSaving]     = useState(false);
-  const [dragIdx, setDragIdx]   = useState(null);
+  const [saving, setSaving]         = useState(false);
+
+  // ── Pointer-based drag state (works on iOS/Android/desktop) ───────────────
+  const dragState = useRef(null);
+  const [dragIdx, setDragIdx] = useState(null);
+  const [overIdx, setOverIdx] = useState(null);
+  const listRef   = useRef(null);
 
   // ── Handlers ───────────────────────────────────────────────────────────────
 
@@ -33,7 +38,7 @@ export default function HabitDrawer({ habits, onClose, onSave, currentUser }) {
     setItems(prev => [...prev, {
       habit_id:   `custom_${Date.now()}`,
       name:       "",
-      icon:       "",   // empty by default; user can add emoji or leave blank
+      icon:       "",
       sort_order: prev.length,
       deleted_at: null,
       _dirty:     true,
@@ -47,43 +52,87 @@ export default function HabitDrawer({ habits, onClose, onSave, currentUser }) {
     onClose();
   }
 
-  function handleDragStart(idx) { setDragIdx(idx); }
+  // ── Pointer drag ──────────────────────────────────────────────────────────
 
-  function handleDrop(targetIdx) {
-    if (dragIdx === null || dragIdx === targetIdx) return;
-    setItems(prev => {
-      const next = [...prev];
-      const [moved] = next.splice(dragIdx, 1);
-      next.splice(targetIdx, 0, moved);
-      return next.map((item, i) => ({ ...item, sort_order: i, _dirty: true }));
-    });
+  function getActiveRowIndexFromY(clientY) {
+    if (!listRef.current) return null;
+    const rows = listRef.current.querySelectorAll("[data-drag-row]");
+    for (let i = 0; i < rows.length; i++) {
+      const rect = rows[i].getBoundingClientRect();
+      if (clientY >= rect.top && clientY <= rect.bottom) return i;
+    }
+    return null;
+  }
+
+  function handleHandlePointerDown(e, idx) {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragState.current = { srcIdx: idx };
+    setDragIdx(idx);
+    setOverIdx(idx);
+  }
+
+  function handleHandlePointerMove(e) {
+    if (!dragState.current) return;
+    const targetIdx = getActiveRowIndexFromY(e.clientY);
+    if (targetIdx !== null) setOverIdx(targetIdx);
+  }
+
+  function handleHandlePointerUp(e) {
+    if (!dragState.current) return;
+    const { srcIdx } = dragState.current;
+    const targetIdx  = getActiveRowIndexFromY(e.clientY) ?? srcIdx;
+    dragState.current = null;
     setDragIdx(null);
+    setOverIdx(null);
+
+    if (srcIdx === targetIdx) return;
+    setItems(prev => {
+      const activeItems = prev.filter(i => !i.deleted_at);
+      const [moved]     = activeItems.splice(srcIdx, 1);
+      activeItems.splice(targetIdx, 0, moved);
+      // Rebuild full list: reordered active items + deleted items at end
+      const deleted = prev.filter(i => i.deleted_at);
+      return [...activeItems, ...deleted].map((item, i) => ({ ...item, sort_order: i, _dirty: true }));
+    });
     setHasUnsaved(true);
   }
+
+  // ── Save ──────────────────────────────────────────────────────────────────
 
   async function handleSave() {
     const invalid = items.find(i => !i.deleted_at && !i.name.trim());
     if (invalid) { alert("Habit names can't be empty."); return; }
 
     setSaving(true);
+    try {
+      const active  = items.filter(i => !i.deleted_at).map((item, idx) => ({ ...item, sort_order: idx }));
+      const deleted = items.filter(i => i.deleted_at);
+      const dirty   = [...active, ...deleted].filter(i => i._dirty);
 
-    const active  = items.filter(i => !i.deleted_at).map((item, idx) => ({ ...item, sort_order: idx }));
-    const deleted = items.filter(i => i.deleted_at);
-    const dirty   = [...active, ...deleted].filter(i => i._dirty);
+      if (dirty.length > 0) {
+        const rows = dirty.map(({ _dirty, _isNew, ...rest }) => ({ ...rest, user_id: currentUser.id }));
+        const { error } = await supabase
+          .from("user_habits")
+          .upsert(rows, { onConflict: "user_id,habit_id" });
+        if (error) {
+          console.error("HabitDrawer save:", error);
+          alert("Couldn't save habits. Please try again.");
+          return;
+        }
+      }
 
-    if (dirty.length > 0) {
-      const rows = dirty.map(({ _dirty, _isNew, ...rest }) => ({ ...rest, user_id: currentUser.id }));
-      const { error } = await supabase
-        .from("user_habits")
-        .upsert(rows, { onConflict: "user_id,habit_id" });
-      if (error) { console.error("HabitDrawer save:", error); setSaving(false); return; }
+      onSave();
+    } catch (err) {
+      console.error("HabitDrawer handleSave:", err);
+      alert("Something went wrong. Please try again.");
+    } finally {
+      setSaving(false);
     }
-
-    setSaving(false);
-    onSave();
   }
 
-  // ── Styles ─────────────────────────────────────────────────────────────────
+  // ── Render ─────────────────────────────────────────────────────────────────
 
   const activeItems = items.filter(i => !i.deleted_at);
 
@@ -115,60 +164,88 @@ export default function HabitDrawer({ habits, onClose, onSave, currentUser }) {
           }}>✕</button>
         </div>
 
+        {/* Hint */}
+        <p style={{ fontSize: 11, color: "var(--vt-text-tertiary)", textAlign: "center", margin: "10px 0 0", letterSpacing: "0.02em" }}>
+          Hold ⠿ and drag to reorder.
+        </p>
+
         {/* Habit list */}
-        <div style={{ overflowY: "auto", flex: 1, padding: "12px 16px" }}>
-          {activeItems.map((item, idx) => (
-            <div
-              key={item.habit_id}
-              draggable
-              onDragStart={() => handleDragStart(idx)}
-              onDragOver={e => e.preventDefault()}
-              onDrop={() => handleDrop(idx)}
-              style={{
-                display: "flex", alignItems: "center", gap: "10px",
-                padding: "10px 12px", marginBottom: "8px",
-                background: "var(--vt-bg-secondary)",
-                borderRadius: "12px", cursor: "grab",
-              }}
-            >
-              {/* Drag handle */}
-              <span style={{ color: "var(--vt-text-tertiary)", fontSize: "16px", flexShrink: 0 }}>⠿</span>
+        <div
+          ref={listRef}
+          style={{
+            overflowY: "auto", flex: 1, padding: "8px 16px 12px",
+            WebkitOverflowScrolling: dragIdx !== null ? "auto" : "touch",
+          }}
+        >
+          {activeItems.map((item, idx) => {
+            const isDragging = dragIdx === idx;
+            const isOver     = overIdx === idx && dragIdx !== null && dragIdx !== idx;
 
-              {/* Icon input — accepts emoji or empty */}
-              <input
-                value={item.icon}
-                onChange={e => handleIconChange(idx, e.target.value)}
-                maxLength={2}
-                placeholder="—"
+            return (
+              <div
+                key={item.habit_id}
+                data-drag-row="true"
                 style={{
-                  width: "36px", textAlign: "center", fontSize: "18px",
-                  border: "1.5px solid var(--vt-border)", borderRadius: "8px",
-                  padding: "4px", background: "var(--vt-bg-primary)",
-                  color: "var(--vt-text-primary)", flexShrink: 0,
+                  display: "flex", alignItems: "center", gap: "10px",
+                  padding: "10px 12px", marginBottom: "8px",
+                  background: "var(--vt-bg-secondary)",
+                  borderRadius: "12px",
+                  border: `1.5px solid ${isOver ? "var(--vt-accent)" : "transparent"}`,
+                  transition: "opacity 0.15s, border-color 0.15s, transform 0.1s",
+                  opacity: isDragging ? 0.45 : 1,
+                  transform: isOver ? "scale(1.02)" : "scale(1)",
                 }}
-              />
+              >
+                {/* Drag handle */}
+                <span
+                  onPointerDown={e => handleHandlePointerDown(e, idx)}
+                  onPointerMove={e => handleHandlePointerMove(e)}
+                  onPointerUp={e => handleHandlePointerUp(e)}
+                  onPointerCancel={() => { dragState.current = null; setDragIdx(null); setOverIdx(null); }}
+                  style={{
+                    color: "var(--vt-text-tertiary)", fontSize: "16px",
+                    cursor: isDragging ? "grabbing" : "grab",
+                    userSelect: "none", touchAction: "none", // prevents scroll on touch
+                    flexShrink: 0, padding: "4px 2px",
+                  }}
+                >⠿</span>
 
-              {/* Name input */}
-              <input
-                value={item.name}
-                onChange={e => handleNameChange(idx, e.target.value)}
-                placeholder="Habit name"
-                style={{
-                  flex: 1, fontSize: "14px", padding: "6px 10px",
-                  border: "1.5px solid var(--vt-border)", borderRadius: "8px",
-                  background: "var(--vt-bg-primary)", color: "var(--vt-text-primary)",
-                  fontFamily: "'DM Sans', sans-serif",
-                }}
-              />
+                {/* Icon input */}
+                <input
+                  value={item.icon}
+                  onChange={e => handleIconChange(idx, e.target.value)}
+                  maxLength={2}
+                  placeholder="—"
+                  style={{
+                    width: "36px", textAlign: "center", fontSize: "18px",
+                    border: "1.5px solid var(--vt-border)", borderRadius: "8px",
+                    padding: "4px", background: "var(--vt-bg-primary)",
+                    color: "var(--vt-text-primary)", flexShrink: 0,
+                  }}
+                />
 
-              {/* Delete */}
-              <button onClick={() => handleDelete(idx)} style={{
-                background: "none", border: "none", cursor: "pointer",
-                fontSize: "16px", color: "var(--vt-text-tertiary)",
-                padding: "4px", flexShrink: 0,
-              }}>🗑</button>
-            </div>
-          ))}
+                {/* Name input */}
+                <input
+                  value={item.name}
+                  onChange={e => handleNameChange(idx, e.target.value)}
+                  placeholder="Habit name"
+                  style={{
+                    flex: 1, fontSize: "14px", padding: "6px 10px",
+                    border: "1.5px solid var(--vt-border)", borderRadius: "8px",
+                    background: "var(--vt-bg-primary)", color: "var(--vt-text-primary)",
+                    fontFamily: "'DM Sans', sans-serif",
+                  }}
+                />
+
+                {/* Delete */}
+                <button onClick={() => handleDelete(idx)} style={{
+                  background: "none", border: "none", cursor: "pointer",
+                  fontSize: "16px", color: "var(--vt-text-tertiary)",
+                  padding: "4px", flexShrink: 0,
+                }}>🗑</button>
+              </div>
+            );
+          })}
 
           {/* Add button / cap message */}
           {activeItems.length < MAX_HABITS ? (

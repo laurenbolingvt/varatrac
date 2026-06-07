@@ -397,6 +397,7 @@ async function loadUserHabits(userId) {
             month={month}
             moodData={moodData} habitData={habitData} sleepData={sleepData}
             userMoods={userMoods}
+            habits={userHabits}
           />
         )}
       </div>

@@ -23,15 +23,22 @@ export default function MoodDrawer({ isOpen, onClose, userMoods, onSave }) {
   const [isDirty,    setIsDirty]    = useState(false);
   const [saveError,  setSaveError]  = useState(null);
   const [isSaving,   setIsSaving]   = useState(false);
-  const dragSrcRef = useRef(null);
+
+  // ── Pointer-based drag state (works on iOS/touch) ─────────────────────────
+  const dragState = useRef(null); // { srcIdx, startY, currentY }
+  const [dragIdx,   setDragIdx]   = useState(null);   // index being dragged
+  const [overIdx,   setOverIdx]   = useState(null);   // index being hovered over
+  const listRef     = useRef(null);
 
   // Sync draft from props whenever drawer opens
   useEffect(() => {
     if (isOpen) {
-      setDraft(userMoods.map(m => ({ ...m }))); // shallow copy per mood
+      setDraft(userMoods.map(m => ({ ...m })));
       setExpandedId(null);
       setIsDirty(false);
       setSaveError(null);
+      setDragIdx(null);
+      setOverIdx(null);
     }
   }, [isOpen, userMoods]);
 
@@ -76,7 +83,7 @@ export default function MoodDrawer({ isOpen, onClose, userMoods, onSave }) {
   function addMood() {
     if (draft.length >= MAX_MOODS) return;
     const newMood = {
-      mood_id:    Date.now(), // bigint-safe collision-resistant ID — matches DB column type
+      mood_id:    Date.now(),
       name:       "",
       color:      "#FFCA3A",
       sort_order: draft.length,
@@ -84,32 +91,60 @@ export default function MoodDrawer({ isOpen, onClose, userMoods, onSave }) {
     setDraft(d => [...d, newMood]);
     setExpandedId(newMood.mood_id);
     markDirty();
-    // Scroll new row into view after render
     requestAnimationFrame(() => {
       const input = document.querySelector(`#mood-row-${newMood.mood_id} input[type="text"]`);
-      if (input) { input.focus(); }
+      if (input) input.focus();
       const row = document.getElementById(`mood-row-${newMood.mood_id}`);
       if (row) row.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
   }
 
-  // ── Drag to reorder ───────────────────────────────────────────────────────
-  function onDragStart(e, index) {
-    dragSrcRef.current = index;
-    e.dataTransfer.effectAllowed = "move";
+  // ── Pointer drag (works on iOS/Android/desktop) ───────────────────────────
+  // Only the ⠿ handle initiates drag — the row itself stays tappable.
+
+  function getRowIndexFromY(clientY) {
+    if (!listRef.current) return null;
+    const rows = listRef.current.querySelectorAll("[data-drag-row]");
+    for (let i = 0; i < rows.length; i++) {
+      const rect = rows[i].getBoundingClientRect();
+      if (clientY >= rect.top && clientY <= rect.bottom) return i;
+    }
+    return null;
   }
-  function onDragOver(e) { e.preventDefault(); }
-  function onDrop(e, index) {
-    e.preventDefault();
-    const src = dragSrcRef.current;
-    if (src === null || src === index) return;
-    const next = [...draft];
-    const [moved] = next.splice(src, 1);
-    next.splice(index, 0, moved);
-    setDraft(next);
-    setExpandedId(null);
+
+  function handleHandlePointerDown(e, idx) {
+    // Only primary pointer (finger or left mouse)
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault();         // prevent scroll while dragging
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragState.current = { srcIdx: idx, pointerId: e.pointerId };
+    setDragIdx(idx);
+    setOverIdx(idx);
+    setExpandedId(null);        // collapse any open row while dragging
+  }
+
+  function handleHandlePointerMove(e) {
+    if (!dragState.current) return;
+    const targetIdx = getRowIndexFromY(e.clientY);
+    if (targetIdx !== null) setOverIdx(targetIdx);
+  }
+
+  function handleHandlePointerUp(e) {
+    if (!dragState.current) return;
+    const { srcIdx } = dragState.current;
+    const targetIdx  = getRowIndexFromY(e.clientY) ?? srcIdx;
+    dragState.current = null;
+    setDragIdx(null);
+    setOverIdx(null);
+
+    if (srcIdx === targetIdx) return;
+    setDraft(prev => {
+      const next = [...prev];
+      const [moved] = next.splice(srcIdx, 1);
+      next.splice(targetIdx, 0, moved);
+      return next;
+    });
     markDirty();
-    dragSrcRef.current = null;
   }
 
   // ── Save ──────────────────────────────────────────────────────────────────
@@ -120,13 +155,19 @@ export default function MoodDrawer({ isOpen, onClose, userMoods, onSave }) {
       return;
     }
     setIsSaving(true);
-    const { error } = await onSave(draft);
-    setIsSaving(false);
-    if (error) {
-      setSaveError(error);
-    } else {
-      setIsDirty(false);
-      onClose();
+    try {
+      const { error } = await onSave(draft);
+      if (error) {
+        setSaveError(error);
+      } else {
+        setIsDirty(false);
+        onClose();
+      }
+    } catch (err) {
+      console.error("MoodDrawer handleSave:", err);
+      setSaveError("Something went wrong. Please try again.");
+    } finally {
+      setIsSaving(false);
     }
   }
 
@@ -155,7 +196,7 @@ export default function MoodDrawer({ isOpen, onClose, userMoods, onSave }) {
         display: "flex", flexDirection: "column",
         overflow: "visible",
       }}>
-        {/* Handle */}
+        {/* Handle bar */}
         <div style={{ width: 36, height: 4, background: "var(--vt-border)", borderRadius: 2, margin: "12px auto 0", flexShrink: 0 }} />
 
         {/* Header */}
@@ -177,43 +218,61 @@ export default function MoodDrawer({ isOpen, onClose, userMoods, onSave }) {
         </div>
 
         {/* Body */}
-        <div style={{
-          flex: 1, overflowY: "auto",
-          padding: "12px 20px 8px",
-          display: "flex", flexDirection: "column", gap: 8,
-        }}>
+        <div
+          ref={listRef}
+          style={{
+            flex: 1, overflowY: "auto",
+            padding: "12px 20px 8px",
+            display: "flex", flexDirection: "column", gap: 8,
+            // Prevent iOS momentum scroll from interfering with drag
+            WebkitOverflowScrolling: dragIdx !== null ? "auto" : "touch",
+          }}
+        >
           <p style={{ fontSize: 11, color: "var(--vt-text-tertiary)", textAlign: "center", letterSpacing: "0.02em", padding: "4px 0 8px" }}>
-            Tap a mood to edit. Drag ⠿ to reorder.
+            Tap a mood to edit. Hold ⠿ and drag to reorder.
           </p>
 
           {draft.map((m, i) => {
             const expanded    = expandedId === m.mood_id;
             const customColor = !isPreset(m.color);
             const nameEmpty   = !m.name || m.name.trim().length === 0;
+            const isDragging  = dragIdx === i;
+            const isOver      = overIdx === i && dragIdx !== null && dragIdx !== i;
 
             return (
               <div
                 key={m.mood_id}
                 id={`mood-row-${m.mood_id}`}
-                draggable
-                onDragStart={e => onDragStart(e, i)}
-                onDragOver={onDragOver}
-                onDrop={e => onDrop(e, i)}
+                data-drag-row="true"
                 style={{
                   background: "var(--vt-bg-secondary)",
                   borderRadius: 10,
-                  border: `1px solid ${expanded ? "rgba(200,169,126,0.4)" : "var(--vt-border)"}`,
+                  border: `1px solid ${isOver ? "var(--vt-accent)" : expanded ? "rgba(200,169,126,0.4)" : "var(--vt-border)"}`,
                   overflow: "visible",
-                  transition: "border-color 0.15s",
+                  transition: "border-color 0.15s, opacity 0.15s, transform 0.1s",
+                  opacity: isDragging ? 0.45 : 1,
+                  transform: isOver ? "scale(1.02)" : "scale(1)",
+                  cursor: isDragging ? "grabbing" : "default",
                 }}
               >
                 {/* Main row */}
                 <div
-                  onClick={() => toggleExpand(m.mood_id)}
+                  onClick={() => { if (dragIdx === null) toggleExpand(m.mood_id); }}
                   style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", cursor: "pointer" }}
                 >
-                  {/* Drag handle */}
-                  <span style={{ color: "var(--vt-text-tertiary)", fontSize: 14, cursor: "grab", userSelect: "none", flexShrink: 0 }}>⠿</span>
+                  {/* Drag handle — pointer events only here */}
+                  <span
+                    onPointerDown={e => handleHandlePointerDown(e, i)}
+                    onPointerMove={e => handleHandlePointerMove(e)}
+                    onPointerUp={e => handleHandlePointerUp(e)}
+                    onPointerCancel={e => { dragState.current = null; setDragIdx(null); setOverIdx(null); }}
+                    style={{
+                      color: "var(--vt-text-tertiary)", fontSize: 14,
+                      cursor: isDragging ? "grabbing" : "grab",
+                      userSelect: "none", touchAction: "none", // critical: prevents scroll during drag
+                      flexShrink: 0, padding: "4px 2px",
+                    }}
+                  >⠿</span>
 
                   {/* Color dot */}
                   <div style={{
