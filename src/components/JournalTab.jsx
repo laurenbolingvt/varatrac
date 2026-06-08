@@ -24,6 +24,10 @@ function JournalEntry({ day, monthIdx, year, month, text, onSave, onBack, moodDa
   const habitCount = (habitData[day] || []).length;
   const wordCount  = value.trim() === "" ? 0 : value.trim().split(/\s+/).length;
   const lineHeight = 32;
+  const weatherReportData = dayData?.weather_report;
+  const weatherText = typeof weatherReportData === "string"
+    ? weatherReportData
+    : weatherReportData?.report || null;
 
   // formatEntryDate needs year — passed as prop now (was broken in old file using module-scope var)
   function formatEntryDate() {
@@ -90,27 +94,25 @@ function JournalEntry({ day, monthIdx, year, month, text, onSave, onBack, moodDa
       )}
       
       {/* Weather strip */}
-      {dayData?.weather_report?.report && (
-        <div
-          onClick={() => onOpenWeather && onOpenWeather()}
-          style={{
-            display: "flex", alignItems: "center", gap: 10,
-            padding: "10px 20px", cursor: "pointer", flexShrink: 0,
-            background: "var(--vt-surface)", borderBottom: "1px solid var(--vt-border)",
-          }}
-        >
-          <span style={{ fontSize: 15 }}>🌤</span>
-          <span style={{
-            flex: 1, fontFamily: "'Lora', serif", fontStyle: "italic",
-            fontSize: 12, color: "var(--vt-text-dim)", lineHeight: 1.45,
-            overflow: "hidden", display: "-webkit-box",
-            WebkitLineClamp: 2, WebkitBoxOrient: "vertical",
+      {weatherText && (
+        <div style={{
+          padding: "16px 20px", flexShrink: 0,
+          background: "var(--vt-surface)", borderBottom: "1px solid var(--vt-border)",
+          borderTop: "1px solid var(--vt-border)",
+        }}>
+          <div style={{
+            fontSize: "10px", letterSpacing: "0.18em", textTransform: "uppercase",
+            color: "var(--vt-text-secondary)", marginBottom: 6,
           }}>
-            {dayData.weather_report.report}
-          </span>
-          <span style={{ fontSize: 11, color: month.accent, whiteSpace: "nowrap" }}>
-            Edit ›
-          </span>
+            Internal Weather
+          </div>
+          <div style={{
+            fontFamily: "'Lora', serif", fontStyle: "italic",
+            fontSize: 14, color: "var(--vt-text-secondary)", lineHeight: 1.7,
+            whiteSpace: "pre-wrap",
+          }}>
+            {weatherText}
+          </div>
         </div>
       )}
 

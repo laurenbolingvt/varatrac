@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { buildDaySlots } from "../data/weatherContent";
+import { buildDaySlots, getSeason } from "../data/weatherContent";
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
 const S = {
-  wrap: { minHeight: "100vh", background: "var(--vt-weather-bg)", paddingBottom: 120 },
+  wrap: { minHeight: "100vh", background: "var(--vt-bg)", paddingBottom: 120 },
   header: {
     padding: "28px 20px 16px", borderBottom: "1px solid var(--vt-weather-border)",
     display: "flex", alignItems: "flex-start", justifyContent: "space-between",
@@ -30,7 +30,7 @@ const S = {
   },
   card: (answered) => ({
     margin: "0 14px 10px",
-    background: "var(--vt-weather-surface)",
+    background: "var(--vt-surface)",
     border: `1px solid ${answered ? "rgba(200,169,110,0.35)" : "var(--vt-weather-border)"}`,
     borderRadius: 14, overflow: "visible", transition: "border-color 0.3s",
   }),
@@ -42,26 +42,26 @@ const S = {
   },
   qQuestion: {
     fontFamily: "'Lora', serif", fontStyle: "italic", fontSize: 13,
-    color: "var(--vt-weather-muted)", lineHeight: 1.4,
+    color: "var(--vt-text-secondary)", lineHeight: 1.4,
   },
   optGrid: { padding: "0 12px 10px", display: "flex", flexWrap: "wrap", gap: 7 },
   optBtn: (sel) => ({
     padding: "6px 12px",
-    background: sel ? "rgba(200,169,110,0.16)" : "var(--vt-weather-bg)",
-    border: `1px solid ${sel ? "rgba(200,169,110,0.7)" : "var(--vt-weather-border)"}`,
+    background: sel ? "rgba(200,169,110,0.16)" : "var(--vt-bg)",
+    border: "1px solid var(--vt-border)",
     borderRadius: 20, cursor: "pointer",
     fontFamily: "'DM Sans', sans-serif", fontSize: 12,
     fontWeight: sel ? 500 : 400,
-    color: sel ? "var(--vt-weather-text)" : "var(--vt-weather-muted)",
+    color: "var(--vt-text)",
     transition: "all 0.2s ease", userSelect: "none",
   }),
   freeTextWrap: { padding: "0 12px 12px" },
   freeToggle: {
-    fontSize: 11, color: "var(--vt-weather-muted)", cursor: "pointer",
+    fontSize: 11, color: "var(--vt-text-secondary)", cursor: "pointer",
     display: "flex", alignItems: "center", gap: 5, userSelect: "none",
   },
   textarea: {
-    marginTop: 7, width: "100%", background: "var(--vt-weather-bg)",
+    marginTop: 7, width: "100%", background: "var(--vt-surface)",
     border: "1px solid var(--vt-weather-border)", borderRadius: 8, padding: "9px 11px",
     fontFamily: "'Lora', serif", fontStyle: "italic", fontSize: 13,
     color: "var(--vt-weather-muted)", resize: "none", outline: "none", minHeight: 56,
@@ -80,7 +80,7 @@ const S = {
   hint: { textAlign: "center", fontSize: 11, color: "var(--vt-weather-muted)", marginTop: 7 },
   reportSection: { margin: "0 14px", animation: "vtFadeUp 0.5s ease forwards" },
   reportCard: {
-    background: "var(--vt-weather-bg)", border: "1px solid var(--vt-weather-border)",
+    background: "var(--vt-surface)", border: "1px solid var(--vt-weather-border)",
     borderRadius: 16, overflow: "hidden",
   },
   reportHeader: {
@@ -102,13 +102,13 @@ const S = {
     display: "flex", flexWrap: "wrap", gap: 6,
   },
   chip: {
-    fontSize: 11, padding: "3px 9px", background: "var(--vt-weather-surface)",
+    fontSize: 11, padding: "3px 9px", background: "var(--vt-surface)",
     border: "1px solid var(--vt-weather-border)", borderRadius: 14, color: "var(--vt-weather-muted)",
     display: "flex", alignItems: "center", gap: 4,
   },
   actionsRow: { padding: "0 18px 16px", display: "flex", gap: 8 },
   actionBtn: {
-    flex: 1, padding: 10, background: "var(--vt-weather-surface)",
+    flex: 1, padding: 10, background: "var(--vt-surface)",
     border: "1px solid var(--vt-weather-border)", borderRadius: 8,
     fontFamily: "'DM Sans', sans-serif", fontSize: 12,
     color: "var(--vt-weather-muted)", cursor: "pointer", textAlign: "center",
@@ -118,7 +118,7 @@ const S = {
     display: "flex", alignItems: "center", justifyContent: "center", zIndex: 200, padding: 24,
   },
   overlayCard: {
-    background: "var(--vt-weather-surface)", border: "1px solid var(--vt-weather-border)",
+    background: "var(--vt-surface)", border: "1px solid var(--vt-weather-border)",
     borderRadius: 16, padding: "28px 24px", maxWidth: 320, width: "100%",
   },
   overlayTitle: {
@@ -179,7 +179,7 @@ function LoadingState() {
       margin: "0 14px 10px",
       display: "flex", flexDirection: "column", alignItems: "center",
       justifyContent: "center", gap: 14, padding: "28px 20px",
-      background: "var(--vt-weather-surface)",
+      background: "var(--vt-surface)",
       border: "1px solid var(--vt-weather-border)", borderRadius: 14,
     }}>
       <div style={{ width: 36, height: 36, position: "relative" }}>
@@ -222,7 +222,8 @@ const DAYS   = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Sat
 
 export default function WeatherTab({ year, month, day, dayData, onSave }) {
   // month is 1-indexed
-  const slots          = useMemo(() => buildDaySlots(year, month, day), [year, month, day]);
+  const season         = getSeason(month);
+  const slots          = useMemo(() => buildDaySlots(year, month, day, season), [year, month, day, season]);
   const existingReport = dayData?.weather_report || null;
 
   // ── Initializers (same as Guide 05) ──────────────────────────────────────
@@ -250,7 +251,7 @@ export default function WeatherTab({ year, month, day, dayData, onSave }) {
 
   // ── Sync on day/month/year change ────────────────────────────────────────
   useEffect(() => {
-    const sl = buildDaySlots(year, month, day);
+    const sl = buildDaySlots(year, month, day, season);
     const ex = dayData?.weather_report || null;
     setSelections(makeSelections(ex, sl));
     setFreeTexts(makeFreeTexts(ex, sl));
@@ -261,7 +262,7 @@ export default function WeatherTab({ year, month, day, dayData, onSave }) {
     setOpenFree({});
     setError(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [year, month, day]);
+  }, [year, month, day, season]);
 
   // ── Derived ───────────────────────────────────────────────────────────────
   const answeredCount = slots.filter((_, i) =>
@@ -361,23 +362,6 @@ export default function WeatherTab({ year, month, day, dayData, onSave }) {
     <div style={S.wrap}>
       <style>{`@keyframes vtFadeUp { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }`}</style>
 
-      {/* Header */}
-      <div style={S.header}>
-        <div>
-          <div style={S.eyebrow}>Varatrac</div>
-          <div style={S.title}>Internal Weather</div>
-          <div style={S.subtitle}>{dateStr}</div>
-        </div>
-        <div style={{ fontSize: 26, marginTop: 2 }}>🌤</div>
-      </div>
-
-      {/* Progress pips */}
-      <div style={S.pipsWrap}>
-        {slots.map((_, i) => (
-          <div key={i} style={S.pip(!!(selections[`q${i}`] || freeTexts[`q${i}`]?.trim()))} />
-        ))}
-      </div>
-
       <div style={S.sectionLabel}>Today's Conditions</div>
 
       {/* Question cards — identical to Guide 05 */}
@@ -387,7 +371,6 @@ export default function WeatherTab({ year, month, day, dayData, onSave }) {
         return (
           <div key={slot.key} style={S.card(answered)}>
             <div style={S.cardHeader}>
-              <div style={S.qIcon}>{slot.icon}</div>
               <div>
                 <div style={S.qLabel}>
                   {slot.label}
@@ -433,6 +416,17 @@ export default function WeatherTab({ year, month, day, dayData, onSave }) {
         );
       })}
 
+      <div style={S.pipsWrap}>
+        {slots.map((_, i) => (
+          <div key={i} style={S.pip(!!(selections[`q${i}`] || freeTexts[`q${i}`]?.trim()))} />
+        ))}
+      </div>
+      {answeredCount < REQUIRED && (
+        <div style={{ padding: "12px 14px 0", textAlign: "center", fontSize: 12, color: "var(--vt-weather-muted)" }}>
+          {answeredCount}/6 observed — {6 - answeredCount} more to unlock your forecast
+        </div>
+      )}
+
       {/* Limit notice — appears after first generation */}
       {showNotice && <LimitNotice count={generationCount} />}
 
@@ -451,7 +445,7 @@ export default function WeatherTab({ year, month, day, dayData, onSave }) {
       {loading && <LoadingState />}
 
       {/* Generate / status button */}
-      {!loading && (
+      {!loading && answeredCount >= REQUIRED && (
         <div style={S.generateWrap}>
           <button
             style={S.generateBtn(!canGenerate)}
@@ -469,9 +463,7 @@ export default function WeatherTab({ year, month, day, dayData, onSave }) {
               ? "You've reached today's limit — come back tomorrow."
               : issued
               ? "Report saved — regenerate or tap Redo below to start over."
-              : answeredCount >= REQUIRED
-              ? `${answeredCount}/${slots.length} conditions observed — ready to issue.`
-              : `${answeredCount}/${slots.length} observed — ${REQUIRED - answeredCount} more to unlock your forecast.`}
+              : `${answeredCount}/${slots.length} conditions observed — ready to issue.`}
           </div>
         </div>
       )}

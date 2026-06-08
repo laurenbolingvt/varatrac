@@ -23,6 +23,9 @@ export default function App() {
   const navRef = useRef(null);
   const month  = MONTH_DATA[monthIdx];
 
+  const now = new Date();
+  const isCurrentMonth = year === now.getFullYear() && monthIdx === now.getMonth();
+
   // ── Entry data ─────────────────────────────────────────────────────────────
   const [moodData,    setMoodData]    = useState({});
   const [habitData,   setHabitData]   = useState({});
@@ -96,6 +99,12 @@ export default function App() {
       }
     }
   }, [monthIdx, year]);
+
+  useEffect(() => {
+    if (!isCurrentMonth && tab === "weather") {
+      setTab("mood");
+    }
+  }, [isCurrentMonth, tab]);
 
   // ── upsertDay ──────────────────────────────────────────────────────────────
   // Uses cached currentUser — never calls getUser() on every write.
@@ -353,7 +362,7 @@ async function loadUserHabits(userId) {
 
       {/* Tab selector */}
       <div style={{ display: "flex", justifyContent: "center", padding: "10px 24px 18px" }}>
-        {["mood", "habits", "journal", "weather", "stats"].map((t, i, arr) => (
+        {["mood", "habits", "journal", ...(isCurrentMonth ? ["weather"] : []), "stats"].map((t, i, arr) => (
           <button key={t} onClick={() => setTab(t)} style={{
             padding: "8px 16px",
             border: `1.5px solid ${tab === t ? month.accent : "var(--vt-border)"}`,
@@ -398,7 +407,7 @@ async function loadUserHabits(userId) {
             onOpenEntry={day => setOpenEntry(day)}
           />
         )}
-        {tab === "weather" && (
+        {tab === "weather" && isCurrentMonth && (
           <WeatherTab
             year={year}
             month={monthIdx + 1}
