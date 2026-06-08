@@ -386,7 +386,8 @@ async function loadUserHabits(userId) {
             habitData={habitData} sleepData={sleepData}
             toggleHabit={toggleHabit} updateSleep={updateSleep}
             userHabits={userHabits}
-            onHabitsChange={() => loadUserHabits(currentUser.id)} 
+            onHabitsChange={() => loadUserHabits(currentUser.id)}
+            currentUser={currentUser} 
           />
         )}
         {tab === "journal" && (
