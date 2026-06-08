@@ -112,7 +112,7 @@ export default function HabitDrawer({ habits, onClose, onSave, currentUser }) {
       const dirty   = [...active, ...deleted].filter(i => i._dirty);
 
       if (dirty.length > 0) {
-        const rows = dirty.map(({ _dirty, _isNew, ...rest }) => ({ ...rest, user_id: currentUser.id }));
+        const rows = dirty.map(({ _dirty, _isNew, ...rest }) => ({ ...rest, user_id: currentUser.user?.id ?? currentUser.id }));
         const { error } = await supabase
           .from("user_habits")
           .upsert(rows, { onConflict: "user_id,habit_id" });
