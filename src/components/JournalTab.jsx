@@ -123,9 +123,9 @@ function JournalEntry({ day, monthIdx, year, month, text, onSave, onBack, moodDa
             <div style={{ fontSize: "11px", color: month.accent, letterSpacing: "0.8px", textTransform: "uppercase", marginBottom: "4px", opacity: 0.7 }}>{year}</div>
             <h2 style={{ fontSize: "clamp(20px, 4vw, 28px)", fontWeight: "600", color: month.text, margin: 0, lineHeight: 1.2 }}>{formatEntryDate()}</h2>
           </div>
-          <div style={{ position: "relative", padding: "16px 0 0" }}>
+          <div style={{ position: "relative", padding: "0" }}>
             <div style={{ position: "absolute", top: 0, bottom: 0, left: "54px", width: "1.5px", background: "var(--vt-journal-margin)", opacity: 0.55, pointerEvents: "none" }} />
-            <div style={{ position: "absolute", inset: 0, pointerEvents: "none", backgroundImage: `repeating-linear-gradient(transparent, transparent ${lineHeight - 1}px, var(--vt-journal-rule) ${lineHeight - 1}px, var(--vt-journal-rule) ${lineHeight}px)` }} />
+            <div style={{ position: "absolute", inset: 0, pointerEvents: "none", backgroundImage: `repeating-linear-gradient(transparent, transparent ${lineHeight - 1}px, var(--vt-journal-rule) ${lineHeight - 1}px, var(--vt-journal-rule) ${lineHeight}px)`, backgroundPositionY: `${lineHeight - 1}px` }} />
             <textarea
               ref={textareaRef}
               className="journal-textarea"
@@ -135,7 +135,7 @@ function JournalEntry({ day, monthIdx, year, month, text, onSave, onBack, moodDa
               style={{
                 position: "relative", zIndex: 1,
                 width: "100%", minHeight: "calc(100vh - 260px)",
-                padding: `4px 48px 60px 72px`, boxSizing: "border-box",
+                padding: `0 48px 60px 72px`, boxSizing: "border-box",
                 background: "transparent", border: "none", resize: "none",
                 fontFamily: "'Lora', serif", fontSize: "16px",
                 lineHeight: `${lineHeight}px`,
