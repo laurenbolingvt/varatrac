@@ -5,7 +5,7 @@ const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 // ── JournalEntry ──────────────────────────────────────────────────────────────
 // Full-screen overlay for writing a single day's journal entry.
-function JournalEntry({ day, monthIdx, year, month, text, onSave, onBack, moodData, habitData, userMoods, userHabits }) {
+function JournalEntry({ day, monthIdx, year, month, text, onSave, onBack, moodData, habitData, userMoods, userHabits, dayData, onOpenWeather }) {
   const [value, setValue] = useState(text || "");
   const timerRef          = useRef(null);
   const textareaRef       = useRef(null);
@@ -86,6 +86,31 @@ function JournalEntry({ day, monthIdx, year, month, text, onSave, onBack, moodDa
               {habitCount}/{userHabits.length} habits ✓
             </span>
           )}
+        </div>
+      )}
+      
+      {/* Weather strip */}
+      {dayData?.weather_report?.report && (
+        <div
+          onClick={() => onOpenWeather && onOpenWeather()}
+          style={{
+            display: "flex", alignItems: "center", gap: 10,
+            padding: "10px 20px", cursor: "pointer", flexShrink: 0,
+            background: "var(--vt-surface)", borderBottom: "1px solid var(--vt-border)",
+          }}
+        >
+          <span style={{ fontSize: 15 }}>🌤</span>
+          <span style={{
+            flex: 1, fontFamily: "'Lora', serif", fontStyle: "italic",
+            fontSize: 12, color: "var(--vt-text-dim)", lineHeight: 1.45,
+            overflow: "hidden", display: "-webkit-box",
+            WebkitLineClamp: 2, WebkitBoxOrient: "vertical",
+          }}>
+            {dayData.weather_report.report}
+          </span>
+          <span style={{ fontSize: 11, color: month.accent, whiteSpace: "nowrap" }}>
+            Edit ›
+          </span>
         </div>
       )}
 

@@ -8,6 +8,7 @@ import MoodDrawer  from "./components/MoodDrawer.jsx";
 import HabitsTab   from "./components/HabitsTab.jsx";
 import StatsTab    from "./components/StatsTab.jsx";
 import JournalTab, { JournalEntry } from "./components/JournalTab.jsx";
+import WeatherTab from "./components/WeatherTab";
 
 export default function App() {
   const today = new Date();
@@ -27,7 +28,9 @@ export default function App() {
   const [habitData,   setHabitData]   = useState({});
   const [sleepData,   setSleepData]   = useState({});
   const [journalData, setJournalData] = useState({});
+  const [weatherData, setWeatherData] = useState({});
   const [openEntry,   setOpenEntry]   = useState(null);
+  const openWeatherDay = openEntry ?? today.getDate();
 
   // ── Moods ──────────────────────────────────────────────────────────────────
   const [userMoods,    setUserMoods]    = useState([]);
@@ -65,7 +68,7 @@ export default function App() {
         setMoodsLoading(false);
         setUserHabits([]);
         // Clear all entry data on sign-out
-        setMoodData({}); setHabitData({}); setSleepData({}); setJournalData({});
+        setMoodData({}); setHabitData({}); setSleepData({}); setJournalData({}); setWeatherData({});
       }
     });
 
@@ -75,11 +78,12 @@ export default function App() {
   // ── Load month data ────────────────────────────────────────────────────────
   useEffect(() => {
     if (!currentUser) return;
-    loadMonth(year, monthIdx + 1).then(({ moodData: m, habitData: h, sleepData: s, journalData: j }) => {
+    loadMonth(year, monthIdx + 1).then(({ moodData: m, habitData: h, sleepData: s, journalData: j, weatherData: w }) => {
       setMoodData(m || {});
       setHabitData(h || {});
       setSleepData(s || {});
       setJournalData(j || {});
+      setWeatherData(w || {});
     });
   }, [currentUser, monthIdx, year]);
 
@@ -107,13 +111,14 @@ export default function App() {
   // ── upsert convenience wrapper ─────────────────────────────────────────────
   // Merges partial field updates with existing state so callers only pass what changed.
   const upsert = useCallback((day, fields) => {
-    return upsertDay(year, monthIdx + 1, day, {
-      moods:        fields.moods        ?? (moodData[day]    || []),
-      habits:       fields.habits       ?? (habitData[day]   || []),
-      sleep_hours:  fields.sleep_hours  !== undefined ? fields.sleep_hours  : (sleepData[day]   ?? null),
-      journal_text: fields.journal_text !== undefined ? fields.journal_text : (journalData[day] ?? null),
-    });
-  }, [year, monthIdx, moodData, habitData, sleepData, journalData, currentUser]);
+  return upsertDay(year, monthIdx + 1, day, {
+    moods:          fields.moods        ?? (moodData[day]    || []),
+    habits:         fields.habits       ?? (habitData[day]   || []),
+    sleep_hours:    fields.sleep_hours  !== undefined ? fields.sleep_hours  : (sleepData[day]   ?? null),
+    journal_text:   fields.journal_text !== undefined ? fields.journal_text : (journalData[day] ?? null),
+    weather_report: fields.weather_report !== undefined ? fields.weather_report : (weatherData[day] ?? null),
+  });
+}, [year, monthIdx, moodData, habitData, sleepData, journalData, weatherData, currentUser]);
 
   // ── loadUserMoods ──────────────────────────────────────────────────────────
   // Seeds default moods exactly once (idempotent via user_settings.moods_seeded).
@@ -348,7 +353,7 @@ async function loadUserHabits(userId) {
 
       {/* Tab selector */}
       <div style={{ display: "flex", justifyContent: "center", padding: "10px 24px 18px" }}>
-        {["mood", "habits", "journal", "stats"].map((t, i, arr) => (
+        {["mood", "habits", "journal", "weather", "stats"].map((t, i, arr) => (
           <button key={t} onClick={() => setTab(t)} style={{
             padding: "8px 16px",
             border: `1.5px solid ${tab === t ? month.accent : "var(--vt-border)"}`,
@@ -392,14 +397,28 @@ async function loadUserHabits(userId) {
             onOpenEntry={day => setOpenEntry(day)}
           />
         )}
-        {tab === "stats" && (
-          <StatsTab
-            month={month}
-            moodData={moodData} habitData={habitData} sleepData={sleepData}
-            userMoods={userMoods}
-            habits={userHabits}
-          />
-        )}
+        {tab === "weather" && (
+          <WeatherTab
+            year={year}
+            month={monthIdx + 1}
+            day={openWeatherDay}
+            dayData={{ weather_report: weatherData[openWeatherDay] || null }}
+            onSave={(fields) => {
+              const w = fields.weather_report;
+              setWeatherData(prev => ({ ...prev, [openWeatherDay]: w }));
+              upsertDay(year, monthIdx + 1, openWeatherDay, { weather_report: w });
+            }}
+              currentUser={currentUser}
+            />
+          )}
+          {tab === "stats" && (
+            <StatsTab
+              month={month}
+              moodData={moodData} habitData={habitData} sleepData={sleepData}
+              userMoods={userMoods}
+              habits={userHabits}
+            />
+          )}
       </div>
 
       {/* Mood legend — bottom bar (hidden on journal tab) */}
@@ -423,17 +442,22 @@ async function loadUserHabits(userId) {
       )}
 
       {/* Journal entry overlay */}
-      {openEntry && (
-        <JournalEntry
-          day={openEntry} monthIdx={monthIdx} year={year} month={month}
-          text={journalData[openEntry] || ""}
-          moodData={moodData} habitData={habitData}
-          userMoods={userMoods}
-          userHabits={userHabits}
-          onSave={text => updateJournal(openEntry, text)}
-          onBack={() => setOpenEntry(null)}
-        />
-      )}
+        {openEntry && (
+    <JournalEntry
+      day={openEntry} monthIdx={monthIdx} year={year} month={month}
+      text={journalData[openEntry] || ""}
+      moodData={moodData} habitData={habitData}
+      userMoods={userMoods}
+      userHabits={userHabits}
+      onSave={text => updateJournal(openEntry, text)}
+      onBack={() => setOpenEntry(null)}
+      dayData={{ weather_report: weatherData[openEntry] || null }}
+      onOpenWeather={() => {
+        setOpenEntry(null);
+        setTab("weather");
+      }}
+    />
+  )}
 
       {/* Mood drawer */}
       <MoodDrawer
