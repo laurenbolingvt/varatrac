@@ -120,12 +120,12 @@ function JournalEntry({ day, monthIdx, year, month, text, onSave, onBack, moodDa
       <div style={{ flex: 1, overflowY: "auto", position: "relative" }}>
         <div style={{ maxWidth: "680px", margin: "0 auto", padding: "0 0 120px", position: "relative" }}>
           {/* Ruled lines + margin — cover the full page from top */}
-          <div style={{ position: "absolute", inset: 0, pointerEvents: "none", backgroundImage: `repeating-linear-gradient(transparent, transparent ${lineHeight - 1}px, var(--vt-journal-rule) ${lineHeight - 1}px, var(--vt-journal-rule) ${lineHeight}px)`, backgroundPositionY: `${lineHeight * 4}px` }} />
+          <div style={{ position: "absolute", inset: 0, pointerEvents: "none", backgroundImage: `repeating-linear-gradient(transparent, transparent ${lineHeight - 1}px, var(--vt-journal-rule) ${lineHeight - 1}px, var(--vt-journal-rule) ${lineHeight}px)` }} />
           <div style={{ position: "absolute", top: 0, bottom: 0, left: "54px", width: "1.5px", background: "var(--vt-journal-margin)", opacity: 0.55, pointerEvents: "none" }} />
-          {/* Date header — height must be an exact multiple of lineHeight */}
-          <div style={{ padding: "28px 52px 0 72px", fontFamily: "'Lora', serif", position: "relative", zIndex: 1 }}>
-            <div style={{ fontSize: "11px", color: month.accent, letterSpacing: "0.8px", textTransform: "uppercase", marginBottom: "4px", opacity: 0.7, lineHeight: `${lineHeight}px` }}>{year}</div>
-            <h2 style={{ fontSize: "clamp(20px, 4vw, 28px)", fontWeight: "600", color: month.text, margin: 0, lineHeight: `${lineHeight * 2}px` }}>{formatEntryDate()}</h2>
+          {/* Date header — total height pinned to 5 × lineHeight (160px) so first text line lands on a rule */}
+          <div style={{ height: `${lineHeight * 5}px`, padding: "24px 52px 0 72px", fontFamily: "'Lora', serif", position: "relative", zIndex: 1, boxSizing: "border-box", display: "flex", flexDirection: "column", justifyContent: "flex-start" }}>
+            <div style={{ fontSize: "11px", color: month.accent, letterSpacing: "0.8px", textTransform: "uppercase", marginBottom: "2px", opacity: 0.7 }}>{year}</div>
+            <h2 style={{ fontSize: "28px", fontWeight: "600", color: month.text, margin: 0, lineHeight: `${lineHeight}px` }}>{formatEntryDate()}</h2>
           </div>
           <textarea
             ref={textareaRef}
