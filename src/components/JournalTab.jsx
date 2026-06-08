@@ -119,7 +119,7 @@ function JournalEntry({ day, monthIdx, year, month, text, onSave, onBack, moodDa
       {/* Notebook writing area */}
       <div style={{ flex: 1, overflowY: "auto", position: "relative" }}>
         <div style={{ maxWidth: "680px", margin: "0 auto", padding: "0 0 120px", position: "relative" }}>
-          <div style={{ padding: "28px 52px 8px 72px", fontFamily: "'Lora', serif" }}>
+          <div style={{ padding: "28px 52px 0 72px", fontFamily: "'Lora', serif" }}>
             <div style={{ fontSize: "11px", color: month.accent, letterSpacing: "0.8px", textTransform: "uppercase", marginBottom: "4px", opacity: 0.7 }}>{year}</div>
             <h2 style={{ fontSize: "clamp(20px, 4vw, 28px)", fontWeight: "600", color: month.text, margin: 0, lineHeight: 1.2 }}>{formatEntryDate()}</h2>
           </div>
