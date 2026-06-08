@@ -127,10 +127,10 @@ function JournalEntry({ day, monthIdx, year, month, text, onSave, onBack, moodDa
             <h2 style={{ fontSize: "28px", fontWeight: "600", color: month.text, margin: 0, lineHeight: 1.2 }}>{formatEntryDate()}</h2>
           </div>
           {/* Ruled area — starts exactly where textarea starts */}
-          <div style={{ position: "relative" }}>
-            <div style={{ position: "absolute", inset: 0, pointerEvents: "none",
-              backgroundImage: `repeating-linear-gradient(var(--vt-journal-rule), var(--vt-journal-rule) 1px, transparent 1px, transparent ${lineHeight}px)`,
-            }} />
+          <div style={{
+            position: "relative",
+            backgroundImage: `repeating-linear-gradient(var(--vt-journal-rule), var(--vt-journal-rule) 1px, transparent 1px, transparent ${lineHeight}px)`,
+          }}>
             <textarea
               ref={textareaRef}
               className="journal-textarea"
