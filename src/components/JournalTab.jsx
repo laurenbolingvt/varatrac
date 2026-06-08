@@ -125,7 +125,7 @@ function JournalEntry({ day, monthIdx, year, month, text, onSave, onBack, moodDa
           </div>
           <div style={{ position: "relative", padding: "0" }}>
             <div style={{ position: "absolute", top: 0, bottom: 0, left: "54px", width: "1.5px", background: "var(--vt-journal-margin)", opacity: 0.55, pointerEvents: "none" }} />
-            <div style={{ position: "absolute", inset: 0, pointerEvents: "none", backgroundImage: `repeating-linear-gradient(transparent, transparent ${lineHeight - 1}px, var(--vt-journal-rule) ${lineHeight - 1}px, var(--vt-journal-rule) ${lineHeight}px)`, backgroundPositionY: `${lineHeight - 1}px` }} />
+            <div style={{ position: "absolute", inset: 0, pointerEvents: "none", backgroundImage: `repeating-linear-gradient(transparent, transparent ${lineHeight - 1}px, var(--vt-journal-rule) ${lineHeight - 1}px, var(--vt-journal-rule) ${lineHeight}px)` }} />
             <textarea
               ref={textareaRef}
               className="journal-textarea"
