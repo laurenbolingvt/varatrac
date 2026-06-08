@@ -119,30 +119,35 @@ function JournalEntry({ day, monthIdx, year, month, text, onSave, onBack, moodDa
       {/* Notebook writing area */}
       <div style={{ flex: 1, overflowY: "auto", position: "relative" }}>
         <div style={{ maxWidth: "680px", margin: "0 auto", padding: "0 0 120px", position: "relative" }}>
-          {/* Ruled lines + margin — cover the full page from top */}
-          <div style={{ position: "absolute", inset: 0, pointerEvents: "none", backgroundImage: `repeating-linear-gradient(var(--vt-journal-rule), var(--vt-journal-rule) 1px, transparent 1px, transparent ${lineHeight}px)`, backgroundPositionY: `${lineHeight * 4}px` }} />
+          {/* Margin line only — runs full height */}
           <div style={{ position: "absolute", top: 0, bottom: 0, left: "54px", width: "1.5px", background: "var(--vt-journal-margin)", opacity: 0.55, pointerEvents: "none" }} />
-          {/* Date header — total height pinned to 5 × lineHeight (160px) so first text line lands on a rule */}
-          <div style={{ height: `${lineHeight * 4}px`, padding: "16px 52px 0 72px", fontFamily: "'Lora', serif", position: "relative", zIndex: 1, boxSizing: "border-box" }}>
-            <div style={{ fontSize: "11px", color: month.accent, letterSpacing: "0.8px", textTransform: "uppercase", marginBottom: "2px", opacity: 0.7 }}>{year}</div>
-            <h2 style={{ fontSize: "28px", fontWeight: "600", color: month.text, margin: 0, lineHeight: `${lineHeight}px` }}>{formatEntryDate()}</h2>
+          {/* Date header — no rules behind it */}
+          <div style={{ padding: "28px 52px 16px 72px", fontFamily: "'Lora', serif", position: "relative", zIndex: 1 }}>
+            <div style={{ fontSize: "11px", color: month.accent, letterSpacing: "0.8px", textTransform: "uppercase", marginBottom: "4px", opacity: 0.7 }}>{year}</div>
+            <h2 style={{ fontSize: "28px", fontWeight: "600", color: month.text, margin: 0, lineHeight: 1.2 }}>{formatEntryDate()}</h2>
           </div>
-          <textarea
-            ref={textareaRef}
-            className="journal-textarea"
-            value={value}
-            onChange={handleChange}
-            placeholder="What's on your mind today?"
-            style={{
-              position: "relative", zIndex: 1,
-              width: "100%", minHeight: "calc(100vh - 260px)",
-              padding: `0 48px 60px 72px`, boxSizing: "border-box",
-              background: "transparent", border: "none", resize: "none",
-              fontFamily: "'Lora', serif", fontSize: "16px",
-              lineHeight: `${lineHeight}px`,
-              color: "var(--vt-journal-text)", letterSpacing: "0.1px",
-            }}
-          />
+          {/* Ruled area — starts exactly where textarea starts */}
+          <div style={{ position: "relative" }}>
+            <div style={{ position: "absolute", inset: 0, pointerEvents: "none",
+              backgroundImage: `repeating-linear-gradient(var(--vt-journal-rule), var(--vt-journal-rule) 1px, transparent 1px, transparent ${lineHeight}px)`,
+            }} />
+            <textarea
+              ref={textareaRef}
+              className="journal-textarea"
+              value={value}
+              onChange={handleChange}
+              placeholder="What's on your mind today?"
+              style={{
+                position: "relative", zIndex: 1,
+                width: "100%", minHeight: "calc(100vh - 260px)",
+                padding: `0 48px 60px 72px`, boxSizing: "border-box",
+                background: "transparent", border: "none", resize: "none",
+                fontFamily: "'Lora', serif", fontSize: "16px",
+                lineHeight: `${lineHeight}px`,
+                color: "var(--vt-journal-text)", letterSpacing: "0.1px",
+              }}
+            />
+          </div>
         </div>
       </div>
     </div>
