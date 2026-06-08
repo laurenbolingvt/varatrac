@@ -120,7 +120,7 @@ function JournalEntry({ day, monthIdx, year, month, text, onSave, onBack, moodDa
       <div style={{ flex: 1, overflowY: "auto", position: "relative" }}>
         <div style={{ maxWidth: "680px", margin: "0 auto", padding: "0 0 120px", position: "relative" }}>
           {/* Ruled lines + margin — cover the full page from top */}
-          <div style={{ position: "absolute", inset: 0, pointerEvents: "none", backgroundImage: `repeating-linear-gradient(transparent, transparent ${lineHeight - 1}px, var(--vt-journal-rule) ${lineHeight - 1}px, var(--vt-journal-rule) ${lineHeight}px)`, backgroundPositionY: `${lineHeight - 1}px` }} />
+          <div style={{ position: "absolute", inset: 0, pointerEvents: "none", backgroundImage: `repeating-linear-gradient(var(--vt-journal-rule), var(--vt-journal-rule) 1px, transparent 1px, transparent ${lineHeight}px)`, backgroundPositionY: `${lineHeight * 4}px` }} />
           <div style={{ position: "absolute", top: 0, bottom: 0, left: "54px", width: "1.5px", background: "var(--vt-journal-margin)", opacity: 0.55, pointerEvents: "none" }} />
           {/* Date header — total height pinned to 5 × lineHeight (160px) so first text line lands on a rule */}
           <div style={{ height: `${lineHeight * 4}px`, padding: "16px 52px 0 72px", fontFamily: "'Lora', serif", position: "relative", zIndex: 1, boxSizing: "border-box" }}>
