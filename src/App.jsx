@@ -41,6 +41,7 @@ export default function App() {
   const [moodsError,   setMoodsError]   = useState(null);
   const [userHabits, setUserHabits] = useState([]);
   const [moodDrawerOpen, setMoodDrawerOpen] = useState(false);
+  const [monthShapes, setMonthShapes] = useState({});
 
   // ── Google Fonts ───────────────────────────────────────────────────────────
   useEffect(() => {
@@ -139,10 +140,11 @@ export default function App() {
       // Check seed flag
       const { data: settings, error: settingsError } = await supabase
         .from("user_settings")
-        .select("moods_seeded")
+        .select("moods_seeded, month_shapes")
         .eq("user_id", userId)
         .maybeSingle();
       if (settingsError) throw settingsError;
+      setMonthShapes(settings?.month_shapes || {});
 
       // Seed if first time
       if (!settings?.moods_seeded) {
@@ -264,11 +266,34 @@ async function loadUserHabits(userId) {
     return { error: null };
   }
 
+  // ── saveMonthShape ─────────────────────────────────────────────────────────
+  async function saveMonthShape(mIdx, shapeKey) {
+    if (!currentUser) return;
+    const updated = { ...monthShapes, [mIdx + 1]: shapeKey };
+    setMonthShapes(updated);
+    await supabase.from("user_settings").upsert(
+      { user_id: currentUser.id, month_shapes: updated },
+      { onConflict: "user_id" }
+    );
+  }
+
   // ── Entry mutations ────────────────────────────────────────────────────────
   async function toggleMood(day, moodId) {
     const arr = moodData[day] ? [...moodData[day]] : [];
     const idx = arr.indexOf(moodId);
-    if (idx >= 0) arr.splice(idx, 1); else arr.push(moodId);
+    if (idx >= 0) arr.splice(idx, 1);
+    else if (arr.length < 3) arr.push(moodId);
+    else return;
+    const nd = { ...moodData };
+    if (arr.length === 0) delete nd[day]; else nd[day] = arr;
+    setMoodData(nd);
+    await upsert(day, { moods: arr });
+  }
+
+  async function removeLastMood(day) {
+    const arr = moodData[day] ? [...moodData[day]] : [];
+    if (arr.length === 0) return;
+    arr.pop();
     const nd = { ...moodData };
     if (arr.length === 0) delete nd[day]; else nd[day] = arr;
     setMoodData(nd);
@@ -386,7 +411,10 @@ async function loadUserHabits(userId) {
             moodsLoading={moodsLoading}
             moodsError={moodsError}
             toggleMood={toggleMood}
+            removeLastMood={removeLastMood}
             onEditMoods={() => setMoodDrawerOpen(true)}
+            monthShape={monthShapes[monthIdx + 1] || "stacked"}
+            onShapeChange={(key) => saveMonthShape(monthIdx, key)}
           />
         )}
         {tab === "habits" && (
