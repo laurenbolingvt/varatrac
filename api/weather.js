@@ -22,7 +22,7 @@ export default async function handler(req) {
     })
   }
 
-  const { answers } = body
+  const { answers, date, season } = body
 
   // Validate all six answers are present
   const required = ['morning', 'pressure', 'visibility', 'storm', 'sunny', 'evening']
@@ -44,7 +44,10 @@ export default async function handler(req) {
   }
 
   // Build the prompt
-  const prompt = `You are writing a poetic Internal Weather Report — a short, lyrical weather bulletin that translates someone's emotional day into meteorological language.
+  const prompt = `You are writing an Internal Weather Report — a short, lyrical weather bulletin that translates someone's emotional day into meteorological language.
+
+Date: ${date || 'today'}
+Season: ${season || 'unknown'}
 
 The person answered six daily check-in questions:
 
@@ -55,7 +58,7 @@ Storm activity: ${answers.storm}
 Sunny spells: ${answers.sunny}
 Evening forecast: ${answers.evening}
 
-Write a single paragraph of 120–160 words in the voice of a poetic weather broadcaster. Use meteorological language naturally and metaphorically — pressure systems, fronts, visibility, precipitation, atmosphere — to reflect the emotional texture of their day. Do not use the word "I". Do not address the reader directly. Write in third person or in the observational voice of a weather report. Make specific, evocative reference to the details they shared. End with the tone of the evening forecast. Do not use bullet points, headers, or lists. Output only the report paragraph, nothing else.`
+Write a single paragraph of 80–120 words. Use the observational voice of a weather broadcaster — third person, no "I", do not address the reader directly. Use meteorological language naturally as emotional metaphor: pressure systems, fronts, visibility, precipitation, atmosphere. Let the answers shape the texture; do not simply restate them. Respect the season — a ${season} day has ${season} light, ${season} air, ${season} character. End with one warm, quietly human closing line that reflects the evening forecast without being sentimental. No bullet points, headers, or lists. Output only the report paragraph, nothing else.`
 
   // Call Claude Haiku
   let anthropicResponse

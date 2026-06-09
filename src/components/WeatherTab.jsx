@@ -307,7 +307,7 @@ export default function WeatherTab({ year, month, day, dayData, onSave }) {
       const res  = await fetch("/api/weather", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answers }),
+        body: JSON.stringify({ answers, date: dateStr, season }),
       });
       const data = await res.json();
 
