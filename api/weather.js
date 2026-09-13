@@ -1,3 +1,5 @@
+import { createClient } from '@supabase/supabase-js'
+
 export const config = {
   runtime: 'edge',
 }
@@ -7,6 +9,51 @@ export default async function handler(req) {
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'Method not allowed' }), {
       status: 405,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
+
+  // ── Verify the caller's Supabase session ──────────────────────────────────
+  // Without this, the endpoint is public — anyone who finds the URL can call
+  // it directly and generate unlimited reports on our Anthropic bill, since
+  // the "2 per day" cap used to live only in client-side React state.
+  const authHeader = req.headers.get('authorization') || ''
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null
+  if (!token) {
+    return new Response(JSON.stringify({ error: 'Missing Authorization header' }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
+
+  const supabaseUrl = process.env.VITE_SUPABASE_URL
+  const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY
+  const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  })
+
+  const { data: { user }, error: authError } = await supabase.auth.getUser(token)
+  if (authError || !user) {
+    return new Response(JSON.stringify({ error: 'Invalid or expired session' }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
+
+  // ── Enforce the daily generation cap in Postgres, not the client ─────────
+  // Atomic check-and-increment (see docs/sql/2026-09-weather-rate-limit.sql).
+  // Keyed off the database's own CURRENT_DATE — never the client-supplied
+  // date — so a caller can't reset their quota by sending a different date.
+  const { error: limitError } = await supabase.rpc('increment_weather_generation', { p_max: 2 })
+  if (limitError) {
+    if (limitError.message?.includes('GENERATION_LIMIT_REACHED')) {
+      return new Response(JSON.stringify({ error: "You've reached today's limit of 2 reports. Come back tomorrow." }), {
+        status: 429,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+    return new Response(JSON.stringify({ error: 'Could not verify generation limit', detail: limitError.message }), {
+      status: 500,
       headers: { 'Content-Type': 'application/json' },
     })
   }

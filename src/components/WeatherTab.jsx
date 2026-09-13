@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { buildDaySlots, getSeason } from "../data/weatherContent";
+import { buildDaySlots, getSeason, canGenerateReport } from "../data/weatherContent";
+import { supabase } from "../supabase.js";
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
@@ -281,11 +282,10 @@ export default function WeatherTab({ year, month, day, dayData, onSave }) {
   ).length;
 
   const REQUIRED    = 4;
-  const atLimit     = generationCount >= 2;
+  const { atLimit, canGenerate } = canGenerateReport({
+    answeredCount, loading, generationCount, required: REQUIRED, max: 2,
+  });
   const showNotice  = generationCount > 0;
-  // Can generate when: enough answers, not already loading, not at limit
-  // (issued is no longer a blocker — users can regenerate up to the limit)
-  const canGenerate = answeredCount >= REQUIRED && !loading && !atLimit;
 
   // ── Scroll to the next unanswered card after a selection ─────────────────
   const scrollToNextUnanswered = useCallback((fromIdx) => {
@@ -331,9 +331,15 @@ export default function WeatherTab({ year, month, day, dayData, onSave }) {
     });
 
     try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("You need to be signed in to generate a report.");
+
       const res  = await fetch("/api/weather", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${session.access_token}`,
+        },
         body: JSON.stringify({ answers, date: dateStr, season }),
       });
       const data = await res.json();

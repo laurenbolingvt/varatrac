@@ -10,7 +10,7 @@ Built for a small circle of people who want a mindful, beautiful alternative to 
 
 ## What It Is
 
-Varatrac is a full-stack progressive web app (React + Vite + Supabase + Vercel) that works on MacBook and iPhone. Users log in once with a password and stay logged in. All data is private, secured by Row Level Security at the database layer — no one else can see your entries, ever.
+Varatrac is a full-stack progressive web app (React + Vite + Supabase + Vercel) that works on MacBook and iPhone. Anyone with the app URL can create their own account (email + password) and stay logged in from there; password reset is self-serve via email. All data is private, secured by Row Level Security at the database layer — no one else can see your entries, ever.
 
 **The five tabs:**
 

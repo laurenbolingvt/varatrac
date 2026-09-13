@@ -2,12 +2,22 @@ import { useState } from "react";
 import { supabase } from "../supabase.js";
 
 export default function LoginScreen() {
-  const [email,    setEmail]    = useState("");
-  const [password, setPassword] = useState("");
-  const [mode,     setMode]     = useState("password"); // "password" | "magic"
-  const [sent,     setSent]     = useState(false);
-  const [loading,  setLoading]  = useState(false);
-  const [error,    setError]    = useState("");
+  const [email,           setEmail]           = useState("");
+  const [password,        setPassword]        = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [mode,             setMode]            = useState("password"); // "password" | "signup" | "magic"
+  const [sent,             setSent]            = useState(false);      // magic link sent
+  const [signupSent,       setSignupSent]      = useState(false);      // confirmation email sent
+  const [resetSent,        setResetSent]       = useState(false);      // password-reset email sent
+  const [loading,          setLoading]         = useState(false);
+  const [error,            setError]           = useState("");
+
+  function switchMode(val) {
+    setMode(val);
+    setError("");
+    setPassword("");
+    setConfirmPassword("");
+  }
 
   async function handlePassword() {
     if (!email.trim() || !password.trim()) return;
@@ -19,6 +29,32 @@ export default function LoginScreen() {
     });
     setLoading(false);
     if (error) setError(error.message);
+  }
+
+  async function handleSignUp() {
+    if (!email.trim() || !password.trim()) return;
+    if (password.trim().length < 8) {
+      setError("Password must be at least 8 characters.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError("Passwords don't match.");
+      return;
+    }
+    setLoading(true);
+    setError("");
+    const { data, error } = await supabase.auth.signUp({
+      email:    email.trim(),
+      password: password.trim(),
+      options:  { emailRedirectTo: window.location.origin },
+    });
+    setLoading(false);
+    if (error) { setError(error.message); return; }
+    // If email confirmation is off in the Supabase project, signUp returns an
+    // active session immediately and onAuthStateChange (in App.jsx) takes it
+    // from here. Otherwise there's a user but no session yet — show the
+    // "check your email" screen.
+    if (!data.session) setSignupSent(true);
   }
 
   async function handleMagicLink() {
@@ -33,6 +69,40 @@ export default function LoginScreen() {
     if (error) { setError(error.message); return; }
     setSent(true);
   }
+
+  async function handleForgotPassword() {
+    if (!email.trim()) {
+      setError("Enter your email above first, then tap \"Forgot password?\" again.");
+      return;
+    }
+    setLoading(true);
+    setError("");
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: window.location.origin,
+    });
+    setLoading(false);
+    if (error) { setError(error.message); return; }
+    setResetSent(true);
+  }
+
+  const inputStyle = {
+    width: "100%", padding: "14px 16px", borderRadius: "14px",
+    border: "1.5px solid var(--vt-border)", fontSize: "15px",
+    fontFamily: "'DM Sans', sans-serif", outline: "none",
+    background: "var(--vt-bg-primary)", marginBottom: "10px",
+    color: "var(--vt-text-primary)", boxSizing: "border-box",
+  };
+
+  const submit = mode === "password" ? handlePassword : mode === "signup" ? handleSignUp : handleMagicLink;
+  const submitDisabled =
+    loading || !email.trim() ||
+    (mode === "password" && !password.trim()) ||
+    (mode === "signup" && (!password.trim() || !confirmPassword.trim()));
+  const submitLabel = loading
+    ? (mode === "signup" ? "Creating account…" : "Signing in…")
+    : mode === "password" ? "Sign In"
+    : mode === "signup"   ? "Create Account"
+    : "Send Magic Link ✨";
 
   return (
     <div style={{
@@ -49,7 +119,29 @@ export default function LoginScreen() {
         Your personal mood, habit & journal companion
       </p>
 
-      {sent ? (
+      {resetSent ? (
+        <div style={{ textAlign: "center", maxWidth: "300px" }}>
+          <div style={{ fontSize: "32px", marginBottom: "12px" }}>📬</div>
+          <p style={{ color: "var(--vt-accent)", fontWeight: "500", marginBottom: "8px" }}>Check your email!</p>
+          <p style={{ color: "var(--vt-text-tertiary)", fontSize: "13px" }}>
+            We sent a password reset link to <strong>{email}</strong>.
+          </p>
+          <button onClick={() => setResetSent(false)} style={{ marginTop: "16px", border: "none", background: "transparent", color: "var(--vt-text-tertiary)", fontSize: "12px", cursor: "pointer", textDecoration: "underline" }}>
+            Back to sign in
+          </button>
+        </div>
+      ) : signupSent ? (
+        <div style={{ textAlign: "center", maxWidth: "300px" }}>
+          <div style={{ fontSize: "32px", marginBottom: "12px" }}>📬</div>
+          <p style={{ color: "var(--vt-accent)", fontWeight: "500", marginBottom: "8px" }}>Check your email!</p>
+          <p style={{ color: "var(--vt-text-tertiary)", fontSize: "13px" }}>
+            We sent a confirmation link to <strong>{email}</strong>. Click it to activate your account, then sign in.
+          </p>
+          <button onClick={() => { setSignupSent(false); switchMode("password"); }} style={{ marginTop: "16px", border: "none", background: "transparent", color: "var(--vt-text-tertiary)", fontSize: "12px", cursor: "pointer", textDecoration: "underline" }}>
+            Back to sign in
+          </button>
+        </div>
+      ) : sent ? (
         <div style={{ textAlign: "center", maxWidth: "300px" }}>
           <div style={{ fontSize: "32px", marginBottom: "12px" }}>📬</div>
           <p style={{ color: "var(--vt-accent)", fontWeight: "500", marginBottom: "8px" }}>Check your email!</p>
@@ -65,12 +157,12 @@ export default function LoginScreen() {
 
           {/* Mode toggle */}
           <div style={{ display: "flex", background: "var(--vt-bg-secondary)", borderRadius: "12px", padding: "3px", marginBottom: "20px" }}>
-            {[["password", "Password"], ["magic", "Magic Link"]].map(([val, label]) => (
-              <button key={val} onClick={() => { setMode(val); setError(""); }} style={{
-                flex: 1, padding: "7px", borderRadius: "9px", border: "none",
+            {[["password", "Sign In"], ["signup", "Sign Up"], ["magic", "Magic Link"]].map(([val, label]) => (
+              <button key={val} onClick={() => switchMode(val)} style={{
+                flex: 1, padding: "7px 4px", borderRadius: "9px", border: "none",
                 background: mode === val ? "var(--vt-bg-primary)" : "transparent",
                 color: mode === val ? "var(--vt-text-primary)" : "var(--vt-text-tertiary)",
-                fontSize: "13px", fontWeight: mode === val ? "500" : "400",
+                fontSize: "12px", fontWeight: mode === val ? "500" : "400",
                 cursor: "pointer", fontFamily: "'DM Sans', sans-serif",
                 boxShadow: mode === val ? "0 1px 4px rgba(0,0,0,0.08)" : "none",
                 transition: "all 0.15s ease",
@@ -84,32 +176,44 @@ export default function LoginScreen() {
             placeholder="your@email.com"
             value={email}
             onChange={e => setEmail(e.target.value)}
-            onKeyDown={e => e.key === "Enter" && (mode === "password" ? handlePassword() : handleMagicLink())}
-            style={{
-              width: "100%", padding: "14px 16px", borderRadius: "14px",
-              border: "1.5px solid var(--vt-border)", fontSize: "15px",
-              fontFamily: "'DM Sans', sans-serif", outline: "none",
-              background: "var(--vt-bg-primary)", marginBottom: "10px",
-              color: "var(--vt-text-primary)", boxSizing: "border-box",
-            }}
+            onKeyDown={e => e.key === "Enter" && mode !== "signup" && submit()}
+            style={inputStyle}
           />
 
-          {/* Password — only in password mode */}
-          {mode === "password" && (
+          {/* Password — password and signup modes */}
+          {(mode === "password" || mode === "signup") && (
             <input
               type="password"
-              placeholder="password"
+              placeholder={mode === "signup" ? "choose a password (min. 8 characters)" : "password"}
               value={password}
               onChange={e => setPassword(e.target.value)}
-              onKeyDown={e => e.key === "Enter" && handlePassword()}
-              style={{
-                width: "100%", padding: "14px 16px", borderRadius: "14px",
-                border: "1.5px solid var(--vt-border)", fontSize: "15px",
-                fontFamily: "'DM Sans', sans-serif", outline: "none",
-                background: "var(--vt-bg-primary)", marginBottom: "10px",
-                color: "var(--vt-text-primary)", boxSizing: "border-box",
-              }}
+              onKeyDown={e => e.key === "Enter" && mode === "password" && handlePassword()}
+              style={inputStyle}
             />
+          )}
+
+          {/* Confirm password — signup only */}
+          {mode === "signup" && (
+            <input
+              type="password"
+              placeholder="confirm password"
+              value={confirmPassword}
+              onChange={e => setConfirmPassword(e.target.value)}
+              onKeyDown={e => e.key === "Enter" && handleSignUp()}
+              style={inputStyle}
+            />
+          )}
+
+          {/* Forgot password — password mode only */}
+          {mode === "password" && (
+            <div style={{ textAlign: "right", marginBottom: "10px" }}>
+              <button
+                onClick={handleForgotPassword}
+                style={{ border: "none", background: "transparent", color: "var(--vt-text-tertiary)", fontSize: "12px", cursor: "pointer", textDecoration: "underline", padding: 0 }}
+              >
+                Forgot password?
+              </button>
+            </div>
           )}
 
           {error && (
@@ -118,25 +222,25 @@ export default function LoginScreen() {
 
           {/* Submit */}
           <button
-            onClick={mode === "password" ? handlePassword : handleMagicLink}
-            disabled={loading || !email.trim() || (mode === "password" && !password.trim())}
+            onClick={submit}
+            disabled={submitDisabled}
             style={{
               width: "100%", padding: "14px", borderRadius: "14px", border: "none",
-              background: (loading || !email.trim() || (mode === "password" && !password.trim()))
-                ? "var(--vt-bg-tertiary)" : "var(--vt-accent)",
-              color: (loading || !email.trim() || (mode === "password" && !password.trim()))
-                ? "var(--vt-text-tertiary)" : "var(--vt-accent-text)",
-              fontSize: "15px", fontWeight: "500", cursor: "pointer",
+              background: submitDisabled ? "var(--vt-bg-tertiary)" : "var(--vt-accent)",
+              color: submitDisabled ? "var(--vt-text-tertiary)" : "var(--vt-accent-text)",
+              fontSize: "15px", fontWeight: "500", cursor: submitDisabled ? "not-allowed" : "pointer",
               fontFamily: "'DM Sans', sans-serif", transition: "background 0.2s",
               boxSizing: "border-box",
             }}
           >
-            {loading ? "Signing in…" : mode === "password" ? "Sign In" : "Send Magic Link ✨"}
+            {submitLabel}
           </button>
 
           <p style={{ color: "var(--vt-text-tertiary)", fontSize: "11px", textAlign: "center", marginTop: "16px" }}>
             {mode === "password"
               ? "Use the password set up for your account."
+              : mode === "signup"
+              ? "Anyone with the app URL can create their own private account."
               : "No password needed — we'll email you a link."}
           </p>
         </div>

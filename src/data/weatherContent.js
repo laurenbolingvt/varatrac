@@ -11,6 +11,18 @@ export function dateSeed(year, month, day) {
   return year * 10000 + month * 100 + day;
 }
 
+// ─────────────────────────────────────────────
+// GENERATION GATING
+// Pure function so the "when can you generate a report" logic is testable
+// without rendering WeatherTab. The daily cap itself is enforced
+// server-side (see api/weather.js + docs/sql/2026-09-weather-rate-limit.sql)
+// — this only decides whether to show the button as usable.
+// ─────────────────────────────────────────────
+export function canGenerateReport({ answeredCount, loading, generationCount, required = 4, max = 2 }) {
+  const atLimit = generationCount >= max;
+  return { atLimit, canGenerate: answeredCount >= required && !loading && !atLimit };
+}
+
 export function seededPick(arr, n, seed) {
   const result = [];
   const used = new Set();

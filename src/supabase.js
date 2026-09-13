@@ -27,3 +27,18 @@ export async function loadMonth(year, month) {
   }
   return { moodData, habitData, sleepData, journalData, weatherData };
 }
+
+// ── upsertDay ─────────────────────────────────────────────────────────────────
+// Writes one day's row. RLS requires user_id on every row — omitting it causes
+// Supabase to silently reject the write (data looks saved in React state but
+// vanishes on refresh). See CLAUDE.md "Hard-Won Gotchas" for the incident this
+// guarded against.
+export async function upsertDay(userId, year, month, day, fields) {
+  if (!userId) return { error: "Not signed in" };
+  const { error } = await supabase.from("entries").upsert(
+    { user_id: userId, year, month, day, updated_at: new Date().toISOString(), ...fields },
+    { onConflict: "user_id,year,month,day" }
+  );
+  if (error) console.error("upsertDay:", error);
+  return { error };
+}

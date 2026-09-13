@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { supabase, loadMonth } from "./supabase.js";
+import { supabase, loadMonth, upsertDay } from "./supabase.js";
 import { MONTH_DATA, DEFAULT_MOODS, DEFAULT_HABITS } from "./constants.js";
 import { SHAPES, resolveMoodColor } from "./components/shapes/index.jsx";
 import LoginScreen from "./components/LoginScreen.jsx";
+import ResetPasswordScreen from "./components/ResetPasswordScreen.jsx";
 import MoodTab     from "./components/MoodTab.jsx";
 import MoodDrawer  from "./components/MoodDrawer.jsx";
 import HabitsTab   from "./components/HabitsTab.jsx";
@@ -15,6 +16,7 @@ export default function App() {
 
   // ── Auth & user ────────────────────────────────────────────────────────────
   const [currentUser, setCurrentUser] = useState(undefined); // undefined = loading, null = signed out
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
 
   // ── Navigation ─────────────────────────────────────────────────────────────
   const [year,     setYear]     = useState(today.getFullYear());
@@ -62,9 +64,10 @@ export default function App() {
                 loadUserHabits(user.id);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       const user = session?.user ?? null;
       setCurrentUser(user);
+      if (event === "PASSWORD_RECOVERY") setPasswordRecovery(true);
       if (user) loadUserMoods(user.id);
                 loadUserHabits(user.id);
       if (!user) {
@@ -107,21 +110,11 @@ export default function App() {
     }
   }, [isCurrentMonth, tab]);
 
-  // ── upsertDay ──────────────────────────────────────────────────────────────
-  // Uses cached currentUser — never calls getUser() on every write.
-  async function upsertDay(yr, mo, day, fields) {
-    if (!currentUser) return;
-    const { error } = await supabase.from("entries").upsert(
-      { user_id: currentUser.id, year: yr, month: mo, day, updated_at: new Date().toISOString(), ...fields },
-      { onConflict: "user_id,year,month,day" }
-    );
-    if (error) console.error("upsertDay:", error);
-  }
-
   // ── upsert convenience wrapper ─────────────────────────────────────────────
   // Merges partial field updates with existing state so callers only pass what changed.
+  // Uses cached currentUser — never calls getUser() on every write.
   const upsert = useCallback((day, fields) => {
-  return upsertDay(year, monthIdx + 1, day, {
+  return upsertDay(currentUser?.id, year, monthIdx + 1, day, {
     moods:          fields.moods        ?? (moodData[day]    || []),
     habits:         fields.habits       ?? (habitData[day]   || []),
     sleep_hours:    fields.sleep_hours  !== undefined ? fields.sleep_hours  : (sleepData[day]   ?? null),
@@ -332,6 +325,10 @@ async function loadUserHabits(userId) {
     );
   }
 
+  // A password-recovery link lands here with an active session but must not
+  // fall through to the app until the user sets a new password.
+  if (passwordRecovery) return <ResetPasswordScreen onDone={() => setPasswordRecovery(false)} />;
+
   if (currentUser === null) return <LoginScreen />;
 
   // ── Render ─────────────────────────────────────────────────────────────────
@@ -444,7 +441,7 @@ async function loadUserHabits(userId) {
             onSave={(fields) => {
               const w = fields.weather_report;
               setWeatherData(prev => ({ ...prev, [openWeatherDay]: w }));
-              upsertDay(year, monthIdx + 1, openWeatherDay, { weather_report: w });
+              upsertDay(currentUser?.id, year, monthIdx + 1, openWeatherDay, { weather_report: w });
             }}
               currentUser={currentUser}
             />
