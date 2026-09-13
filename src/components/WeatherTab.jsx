@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { buildDaySlots, getSeason } from "../data/weatherContent";
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
@@ -39,6 +39,14 @@ const S = {
   qLabel: {
     fontSize: 9.5, fontWeight: 600, letterSpacing: "0.12em",
     textTransform: "uppercase", color: "var(--vt-accent)", marginBottom: 2,
+    display: "flex", alignItems: "center", gap: 5,
+  },
+  qCheck: {
+    display: "inline-flex", alignItems: "center", justifyContent: "center",
+    width: 13, height: 13, borderRadius: "50%",
+    background: "var(--vt-accent)", color: "var(--vt-accent-text)",
+    fontSize: 8, lineHeight: 1,
+    animation: "vtCheckPop 0.25s cubic-bezier(0.34,1.56,0.64,1)",
   },
   qQuestion: {
     fontFamily: "'Lora', serif", fontStyle: "italic", fontSize: 13,
@@ -48,12 +56,14 @@ const S = {
   optBtn: (sel) => ({
     padding: "6px 12px",
     background: sel ? "rgba(200,169,110,0.16)" : "var(--vt-bg)",
-    border: "1px solid var(--vt-border)",
+    border: `1px solid ${sel ? "var(--vt-accent)" : "var(--vt-border)"}`,
     borderRadius: 20, cursor: "pointer",
     fontFamily: "'DM Sans', sans-serif", fontSize: 12,
     fontWeight: sel ? 500 : 400,
     color: "var(--vt-text)",
-    transition: "all 0.2s ease", userSelect: "none",
+    transform: sel ? "scale(1.04)" : "scale(1)",
+    transition: "transform 0.18s cubic-bezier(0.34,1.56,0.64,1), background 0.2s ease, border-color 0.2s ease",
+    userSelect: "none",
   }),
   freeTextWrap: { padding: "0 12px 12px" },
   freeToggle: {
@@ -248,6 +258,7 @@ export default function WeatherTab({ year, month, day, dayData, onSave }) {
   const [showRedoConfirm, setShowRedoConfirm] = useState(false);
   const [loading, setLoading]               = useState(false);
   const [error, setError]                   = useState(null);
+  const cardRefs                            = useRef([]);
 
   // ── Sync on day/month/year change ────────────────────────────────────────
   useEffect(() => {
@@ -276,10 +287,26 @@ export default function WeatherTab({ year, month, day, dayData, onSave }) {
   // (issued is no longer a blocker — users can regenerate up to the limit)
   const canGenerate = answeredCount >= REQUIRED && !loading && !atLimit;
 
+  // ── Scroll to the next unanswered card after a selection ─────────────────
+  const scrollToNextUnanswered = useCallback((fromIdx) => {
+    for (let i = fromIdx + 1; i < slots.length; i++) {
+      const already = selections[`q${i}`] || freeTexts[`q${i}`]?.trim();
+      if (!already) {
+        cardRefs.current[i]?.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+    }
+  }, [slots, selections, freeTexts]);
+
   // ── Handlers (question interaction — identical to Guide 05) ──────────────
   const handleSelect = (qIdx, val) => {
     if (issued && atLimit) return;           // locked at limit only
-    setSelections(prev => ({ ...prev, [`q${qIdx}`]: prev[`q${qIdx}`] === val ? null : val }));
+    const wasAnswered = !!selections[`q${qIdx}`];
+    const newVal = selections[`q${qIdx}`] === val ? null : val;
+    setSelections(prev => ({ ...prev, [`q${qIdx}`]: newVal }));
+    if (!wasAnswered && newVal) {
+      setTimeout(() => scrollToNextUnanswered(qIdx), 260);
+    }
   };
 
   const handleFreeText = (qIdx, val) => {
@@ -360,7 +387,10 @@ export default function WeatherTab({ year, month, day, dayData, onSave }) {
   // ─── Render ───────────────────────────────────────────────────────────────
   return (
     <div style={S.wrap}>
-      <style>{`@keyframes vtFadeUp { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }`}</style>
+      <style>{`
+        @keyframes vtFadeUp { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }
+        @keyframes vtCheckPop { from { transform:scale(0); opacity:0; } to { transform:scale(1); opacity:1; } }
+      `}</style>
 
       <div style={S.sectionLabel}>Today's Conditions</div>
 
@@ -369,11 +399,12 @@ export default function WeatherTab({ year, month, day, dayData, onSave }) {
         const answered = !!(selections[`q${qIdx}`] || freeTexts[`q${qIdx}`]?.trim());
         const isRare   = !["morning","pressure","visibility","storm","sunny","evening"].includes(slot.key);
         return (
-          <div key={slot.key} style={S.card(answered)}>
+          <div key={slot.key} ref={el => (cardRefs.current[qIdx] = el)} style={S.card(answered)}>
             <div style={S.cardHeader}>
               <div>
                 <div style={S.qLabel}>
                   {slot.label}
+                  {answered && <span style={S.qCheck}>✓</span>}
                   {isRare && (
                     <span style={{
                       marginLeft: 6, fontSize: 8,
@@ -387,10 +418,10 @@ export default function WeatherTab({ year, month, day, dayData, onSave }) {
               </div>
             </div>
             <div style={S.optGrid}>
-              {slot.displayOptions.map(opt => (
+              {slot.displayOptions.map((opt, oi) => (
                 <button key={opt} style={S.optBtn(selections[`q${qIdx}`] === opt)}
                   onClick={() => handleSelect(qIdx, opt)}>
-                  {opt}
+                  {slot.displayLabels[oi]}
                 </button>
               ))}
             </div>

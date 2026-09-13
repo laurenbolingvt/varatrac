@@ -36,11 +36,11 @@ export const SEASONAL_SLOTS = {
     {
       key: "morning", icon: "🌅", label: "Morning Atmosphere",
       questions: [
-        "How did the day open?",
-        "What greeted you this morning?",
-        "What was the air like when the day began?",
-        "How did you arrive into the morning?",
-        "What was the texture of waking up today?",
+        "How did spring find you this morning?",
+        "What was budding in you when you woke?",
+        "What thawed first today?",
+        "How did you arrive into the new-green morning?",
+        "What was still tender when the day began?",
       ],
       options: [
         "Dewy and tentative — still finding my footing",
@@ -68,11 +68,11 @@ export const SEASONAL_SLOTS = {
     {
       key: "pressure", icon: "🔵", label: "Pressure Systems",
       questions: [
-        "What's moving through you today?",
-        "What kind of weight are you carrying?",
-        "What's the atmospheric pressure of your inner life right now?",
-        "What forces are at work on you today?",
-        "What's pushing or pulling beneath the surface?",
+        "What's stirring beneath the surface as things thaw?",
+        "What's pushing to break through right now?",
+        "What kind of growing pains are you carrying today?",
+        "What's the pressure of new things trying to happen?",
+        "What forces are shifting in you this spring?",
       ],
       options: [
         "A gentle front — mild pressure, nothing I can't carry",
@@ -100,11 +100,11 @@ export const SEASONAL_SLOTS = {
     {
       key: "visibility", icon: "👁️", label: "Visibility",
       questions: [
-        "How far can you see today?",
-        "How clear is your inner horizon?",
-        "What's the visibility like from where you're standing?",
-        "How much can you make out ahead of you?",
-        "What's your range of vision today — inner and outer?",
+        "How far can you see through the new green?",
+        "What's still misty about today?",
+        "How clear is the path as things come back to life?",
+        "What's coming into focus this spring?",
+        "How much can you make out now that the fog is lifting?",
       ],
       options: [
         "Misty — the path is there but soft at the edges",
@@ -132,11 +132,11 @@ export const SEASONAL_SLOTS = {
     {
       key: "storm", icon: "⛈️", label: "Storm Activity",
       questions: [
-        "Any turbulence today?",
-        "What disturbances moved through?",
-        "How much weather did you make or encounter today?",
-        "Were there storms — internal or external?",
-        "What was the intensity level today?",
+        "Any spring squalls move through today?",
+        "What sudden weather caught you off guard?",
+        "How much turbulence came with the season's changes?",
+        "Were there storms — the kind that clear the way for growth?",
+        "What was the intensity of today's changeable weather?",
       ],
       options: [
         "Calm — no disturbances to speak of",
@@ -164,11 +164,11 @@ export const SEASONAL_SLOTS = {
     {
       key: "sunny", icon: "🌻", label: "Sunny Spells",
       questions: [
-        "Where did the light get in?",
-        "What were the bright spots today?",
-        "Where did warmth find you?",
-        "What moments carried light?",
-        "Where did ease or joy show up?",
+        "Where did the first real warmth reach you?",
+        "What bloomed today, even briefly?",
+        "Where did new light get in?",
+        "What moments felt like the season turning?",
+        "Where did spring show up for you today?",
       ],
       options: [
         "None today — but the ground is still thawing",
@@ -196,11 +196,11 @@ export const SEASONAL_SLOTS = {
     {
       key: "evening", icon: "🌙", label: "Evening Forecast",
       questions: [
-        "How are you heading into rest?",
-        "How is the day closing?",
-        "What's the forecast for your night?",
-        "How does the evening feel from here?",
-        "What are you carrying into sleep?",
+        "How are you settling as the light lasts longer?",
+        "What's still growing as the day closes?",
+        "What's the forecast for tonight's still-cool air?",
+        "How does the evening feel with spring just arriving?",
+        "What are you carrying into a lighter, later night?",
       ],
       options: [
         "Cooling gently — the day is softening",
@@ -230,11 +230,11 @@ export const SEASONAL_SLOTS = {
     {
       key: "morning", icon: "🌅", label: "Morning Atmosphere",
       questions: [
-        "How did the day open?",
-        "What greeted you this morning?",
-        "What was the air like when the day began?",
-        "How did you arrive into the morning?",
-        "What was the texture of waking up today?",
+        "How did the heat find you this morning?",
+        "What was already in motion before you woke?",
+        "What was the air like before the day turned bright and loud?",
+        "How did you arrive into the day's early warmth?",
+        "What was the texture of waking into full summer?",
       ],
       options: [
         "Warm from the start — no transition, just heat",
@@ -262,11 +262,11 @@ export const SEASONAL_SLOTS = {
     {
       key: "pressure", icon: "🔵", label: "Pressure Systems",
       questions: [
-        "What's moving through you today?",
-        "What kind of weight are you carrying?",
-        "What's the atmospheric pressure of your inner life right now?",
-        "What forces are at work on you today?",
-        "What's pushing or pulling beneath the surface?",
+        "What's building under this heat?",
+        "What kind of weight are you carrying in the thick of it?",
+        "What's the pressure of a season that's supposed to be easy?",
+        "What forces are at work on you under all this light?",
+        "What's pushing or pulling beneath the surface today?",
       ],
       options: [
         "High pressure holding — stable but heavy",
@@ -294,10 +294,10 @@ export const SEASONAL_SLOTS = {
     {
       key: "visibility", icon: "👁️", label: "Visibility",
       questions: [
-        "How far can you see today?",
-        "How clear is your inner horizon?",
-        "What's the visibility like from where you're standing?",
-        "How much can you make out ahead of you?",
+        "How far can you see through the heat shimmer?",
+        "How clear is your horizon at the height of summer?",
+        "What's the visibility like in all this brightness?",
+        "How much can you make out through the glare?",
         "What's your range of vision today — inner and outer?",
       ],
       options: [
@@ -326,11 +326,11 @@ export const SEASONAL_SLOTS = {
     {
       key: "storm", icon: "⛈️", label: "Storm Activity",
       questions: [
-        "Any turbulence today?",
-        "What disturbances moved through?",
-        "How much weather did you make or encounter today?",
-        "Were there storms — internal or external?",
-        "What was the intensity level today?",
+        "Any afternoon thunder move through today?",
+        "What disturbances broke the long heat?",
+        "How much weather did you make or encounter in the thick of summer?",
+        "Were there storms — internal or external — under all this heat?",
+        "What was the intensity level today, weather or otherwise?",
       ],
       options: [
         "Still — the calm of a long hot day",
@@ -358,11 +358,11 @@ export const SEASONAL_SLOTS = {
     {
       key: "sunny", icon: "🌻", label: "Sunny Spells",
       questions: [
-        "Where did the light get in?",
-        "What were the bright spots today?",
-        "Where did warmth find you?",
-        "What moments carried light?",
-        "Where did ease or joy show up?",
+        "Where did the light get in — or was it everywhere?",
+        "What were the bright spots in all this brightness?",
+        "Where did ease find you today?",
+        "What moments felt like peak summer?",
+        "Where did warmth turn into something more?",
       ],
       options: [
         "Everywhere — almost too much of it",
@@ -390,11 +390,11 @@ export const SEASONAL_SLOTS = {
     {
       key: "evening", icon: "🌙", label: "Evening Forecast",
       questions: [
-        "How are you heading into rest?",
-        "How is the day closing?",
-        "What's the forecast for your night?",
-        "How does the evening feel from here?",
-        "What are you carrying into sleep?",
+        "How are you cooling down as the day finally lets go?",
+        "How is the long day closing?",
+        "What's the forecast for a warm night?",
+        "How does the evening feel once the heat breaks?",
+        "What are you carrying into a late, warm sleep?",
       ],
       options: [
         "Still warm — the day isn't really letting go",
@@ -424,11 +424,11 @@ export const SEASONAL_SLOTS = {
     {
       key: "morning", icon: "🌅", label: "Morning Atmosphere",
       questions: [
-        "How did the day open?",
-        "What greeted you this morning?",
-        "What was the air like when the day began?",
-        "How did you arrive into the morning?",
-        "What was the texture of waking up today?",
+        "How did the day open as the light turned amber?",
+        "What greeted you in the cooling morning?",
+        "What was the air like as the season started turning?",
+        "How did you arrive into a morning that felt like an ending and a beginning?",
+        "What was the texture of waking up as things start to change?",
       ],
       options: [
         "Crisp and clarifying — the air had an edge",
@@ -456,11 +456,11 @@ export const SEASONAL_SLOTS = {
     {
       key: "pressure", icon: "🔵", label: "Pressure Systems",
       questions: [
-        "What's moving through you today?",
-        "What kind of weight are you carrying?",
-        "What's the atmospheric pressure of your inner life right now?",
-        "What forces are at work on you today?",
-        "What's pushing or pulling beneath the surface?",
+        "What's shifting in you as the season turns?",
+        "What kind of weight are you carrying into the harvest?",
+        "What's the pressure of wrapping things up before winter?",
+        "What forces are at work on you as the light shortens?",
+        "What's letting go beneath the surface today?",
       ],
       options: [
         "Cooling front — something is releasing its grip",
@@ -488,11 +488,11 @@ export const SEASONAL_SLOTS = {
     {
       key: "visibility", icon: "👁️", label: "Visibility",
       questions: [
-        "How far can you see today?",
-        "How clear is your inner horizon?",
-        "What's the visibility like from where you're standing?",
-        "How much can you make out ahead of you?",
-        "What's your range of vision today — inner and outer?",
+        "How far can you see now that the leaves are thinning?",
+        "How clear is your inner horizon as the year turns?",
+        "What's the visibility like through the falling color?",
+        "How much can you make out now that things are stripping back?",
+        "What's your range of vision as the season clarifies?",
       ],
       options: [
         "Brilliantly clear — autumn light cuts through everything",
@@ -520,11 +520,11 @@ export const SEASONAL_SLOTS = {
     {
       key: "storm", icon: "⛈️", label: "Storm Activity",
       questions: [
-        "Any turbulence today?",
-        "What disturbances moved through?",
-        "How much weather did you make or encounter today?",
-        "Were there storms — internal or external?",
-        "What was the intensity level today?",
+        "Any turbulence move through as the weather turns?",
+        "What disturbances arrived with the changing season?",
+        "How much weather did you encounter as things wound down?",
+        "Were there storms — the kind that clear things out before winter?",
+        "What was the intensity level as the year started closing?",
       ],
       options: [
         "Calm — a still autumn day",
@@ -552,11 +552,11 @@ export const SEASONAL_SLOTS = {
     {
       key: "sunny", icon: "🌻", label: "Sunny Spells",
       questions: [
-        "Where did the light get in?",
-        "What were the bright spots today?",
-        "Where did warmth find you?",
-        "What moments carried light?",
-        "Where did ease or joy show up?",
+        "Where did the light get in before the days got short?",
+        "What were the bright spots in the fading light?",
+        "Where did warmth find you as the air turned cold?",
+        "What moments carried light before winter closes in?",
+        "Where did ease or joy show up in all this change?",
       ],
       options: [
         "Nowhere today — grey all the way down",
@@ -584,11 +584,11 @@ export const SEASONAL_SLOTS = {
     {
       key: "evening", icon: "🌙", label: "Evening Forecast",
       questions: [
-        "How are you heading into rest?",
-        "How is the day closing?",
-        "What's the forecast for your night?",
-        "How does the evening feel from here?",
-        "What are you carrying into sleep?",
+        "How are you heading into rest as the dark comes earlier?",
+        "How is the day closing as the light runs out sooner?",
+        "What's the forecast for a longer, colder night?",
+        "How does the evening feel now that autumn's settled in?",
+        "What are you carrying into sleep as the year turns?",
       ],
       options: [
         "Early dark — closing in sooner than I expected",
@@ -617,11 +617,11 @@ export const SEASONAL_SLOTS = {
     {
       key: "morning", icon: "🌅", label: "Morning Atmosphere",
       questions: [
-        "How did the day open?",
-        "What greeted you this morning?",
-        "What was the air like when the day began?",
-        "How did you arrive into the morning?",
-        "What was the texture of waking up today?",
+        "How did the day open in the dark and cold?",
+        "What greeted you this morning before the light arrived?",
+        "What was the air like in the depth of winter?",
+        "How did you arrive into a morning that took its time to lighten?",
+        "What was the texture of waking up in the quiet cold?",
       ],
       options: [
         "Dark and slow — light arrived late, if at all",
@@ -649,11 +649,11 @@ export const SEASONAL_SLOTS = {
     {
       key: "pressure", icon: "🔵", label: "Pressure Systems",
       questions: [
-        "What's moving through you today?",
-        "What kind of weight are you carrying?",
-        "What's the atmospheric pressure of your inner life right now?",
-        "What forces are at work on you today?",
-        "What's pushing or pulling beneath the surface?",
+        "What's moving through you in the stillness of winter?",
+        "What kind of weight are you carrying through the dark months?",
+        "What's the pressure of waiting for spring?",
+        "What forces are at work on you in the depths of the season?",
+        "What's pushing or pulling beneath the surface in all this quiet?",
       ],
       options: [
         "Low and heavy — the kind of pressure winter makes",
@@ -681,11 +681,11 @@ export const SEASONAL_SLOTS = {
     {
       key: "visibility", icon: "👁️", label: "Visibility",
       questions: [
-        "How far can you see today?",
-        "How clear is your inner horizon?",
-        "What's the visibility like from where you're standing?",
-        "How much can you make out ahead of you?",
-        "What's your range of vision today — inner and outer?",
+        "How far can you see through the winter dark?",
+        "How clear is your inner horizon in the deep of the season?",
+        "What's the visibility like in the low winter light?",
+        "How much can you make out with the days this short?",
+        "What's your range of vision — inner and outer — in winter?",
       ],
       options: [
         "Whiteout — can't see past the immediate",
@@ -713,11 +713,11 @@ export const SEASONAL_SLOTS = {
     {
       key: "storm", icon: "⛈️", label: "Storm Activity",
       questions: [
-        "Any turbulence today?",
-        "What disturbances moved through?",
+        "Any turbulence move through the quiet of winter?",
+        "What disturbances broke the winter stillness?",
         "How much weather did you make or encounter today?",
-        "Were there storms — internal or external?",
-        "What was the intensity level today?",
+        "Were there storms — internal or external — in the deep cold?",
+        "What was the intensity level in the middle of winter?",
       ],
       options: [
         "Still — deep winter quiet",
@@ -745,11 +745,11 @@ export const SEASONAL_SLOTS = {
     {
       key: "sunny", icon: "🌻", label: "Sunny Spells",
       questions: [
-        "Where did the light get in?",
-        "What were the bright spots today?",
-        "Where did warmth find you?",
-        "What moments carried light?",
-        "Where did ease or joy show up?",
+        "Where did the light get in during the shortest days?",
+        "What were the bright spots in all this dark?",
+        "Where did warmth find you in the cold?",
+        "What moments carried light through the long winter?",
+        "Where did ease or joy show up despite the season?",
       ],
       options: [
         "None — dark all day",
@@ -777,11 +777,11 @@ export const SEASONAL_SLOTS = {
     {
       key: "evening", icon: "🌙", label: "Evening Forecast",
       questions: [
-        "How are you heading into rest?",
-        "How is the day closing?",
-        "What's the forecast for your night?",
-        "How does the evening feel from here?",
-        "What are you carrying into sleep?",
+        "How are you heading into rest with the dark arriving so early?",
+        "How is the day closing in the depth of winter?",
+        "What's the forecast for a long, dark night?",
+        "How does the evening feel with winter fully settled in?",
+        "What are you carrying into a long winter's sleep?",
       ],
       options: [
         "Early and welcome — darkness as permission",
@@ -820,6 +820,20 @@ export function getSeason(month) {
 // RARE SEVENTH SLOTS (~15% of days)
 // ─────────────────────────────────────────────
 // ─────────────────────────────────────────────
+// CHIP LABELS
+// Full option text stays the "answer" (saved + sent to the AI prompt);
+// the chip button shows a shorter label so pills don't wrap awkwardly.
+// ─────────────────────────────────────────────
+export function shortenLabel(text, maxLen = 30) {
+  const dashIdx = text.indexOf(" — ");
+  if (dashIdx !== -1) return text.slice(0, dashIdx);
+  if (text.length <= maxLen) return text;
+  const cut = text.slice(0, maxLen);
+  const lastSpace = cut.lastIndexOf(" ");
+  return (lastSpace > 10 ? cut.slice(0, lastSpace) : cut) + "…";
+}
+
+// ─────────────────────────────────────────────
 // DAILY SLOT BUILDER
 // ─────────────────────────────────────────────
 export function buildDaySlots(year, month, day, season) {
@@ -828,10 +842,12 @@ export function buildDaySlots(year, month, day, season) {
   return SEASONAL_SLOTS[seasonKey].map((slot, slotIndex) => {
     const promptSeed = seed + slotIndex + 1;
     const optionSeed = seed + slotIndex + 101;
+    const picked = seededPick(slot.options, 5, optionSeed);
     return {
       ...slot,
       question: seededOne(slot.questions, promptSeed),
-      displayOptions: seededPick(slot.options, 5, optionSeed),
+      displayOptions: picked,
+      displayLabels: picked.map(o => shortenLabel(o)),
     };
   });
 }
