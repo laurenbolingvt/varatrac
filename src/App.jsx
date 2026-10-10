@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase, loadMonth, upsertDay } from "./supabase.js";
-import { MONTH_DATA, DEFAULT_MOODS, DEFAULT_HABITS } from "./constants.js";
+import { MONTH_DATA, DEFAULT_MOODS, DEFAULT_HABITS, daysInMonth } from "./constants.js";
 import { SHAPES, resolveMoodColor } from "./components/shapes/index.jsx";
 import LoginScreen from "./components/LoginScreen.jsx";
 import ResetPasswordScreen from "./components/ResetPasswordScreen.jsx";
@@ -23,7 +23,7 @@ export default function App() {
   const [monthIdx, setMonthIdx] = useState(today.getMonth());
   const [tab,      setTab]      = useState("mood");
   const navRef = useRef(null);
-  const month  = MONTH_DATA[monthIdx];
+  const month  = { ...MONTH_DATA[monthIdx], days: daysInMonth(year, monthIdx) };
 
   const now = new Date();
   const isCurrentMonth = year === now.getFullYear() && monthIdx === now.getMonth();
@@ -35,7 +35,9 @@ export default function App() {
   const [journalData, setJournalData] = useState({});
   const [weatherData, setWeatherData] = useState({});
   const [openEntry,   setOpenEntry]   = useState(null);
-  const openWeatherDay = openEntry ?? today.getDate();
+  // Day the weather tab shows: today unless the user jumped here from a journal entry.
+  const [weatherDay, setWeatherDay] = useState(null);
+  const openWeatherDay = weatherDay ?? today.getDate();
 
   // ── Moods ──────────────────────────────────────────────────────────────────
   const [userMoods,    setUserMoods]    = useState([]);
@@ -45,54 +47,66 @@ export default function App() {
   const [moodDrawerOpen, setMoodDrawerOpen] = useState(false);
   const [monthShapes, setMonthShapes] = useState({});
 
-  // ── Google Fonts ───────────────────────────────────────────────────────────
-  useEffect(() => {
-    const link = document.createElement("link");
-    link.rel  = "stylesheet";
-    link.href = "https://fonts.googleapis.com/css2?family=Lora:wght@400;600&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap";
-    document.head.appendChild(link);
-  }, []);
-
   // ── Auth listener ──────────────────────────────────────────────────────────
   // Single authoritative source of truth for currentUser.
-  // Triggers mood load on sign-in and clears state on sign-out.
+  // getSession() and onAuthStateChange both report the same session on startup,
+  // and the latter fires again on every token refresh — so user-scoped loading
+  // and clearing only happen when the user's *id* actually changes. Without
+  // this, each refresh refetched everything and could overwrite in-flight edits.
+  const activeUserIdRef = useRef(undefined);
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      const user = session?.user ?? null;
-      setCurrentUser(user);
-      if (user) loadUserMoods(user.id);
-                loadUserHabits(user.id);
-    });
+    function applyUser(user) {
+      const id = user?.id ?? null;
+      // Keep the same object identity when nothing meaningful changed.
+      setCurrentUser(prev => (prev && prev.id === id ? prev : user));
+      if (activeUserIdRef.current === id) return;
+      activeUserIdRef.current = id;
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      const user = session?.user ?? null;
-      setCurrentUser(user);
-      if (event === "PASSWORD_RECOVERY") setPasswordRecovery(true);
-      if (user) loadUserMoods(user.id);
-                loadUserHabits(user.id);
-      if (!user) {
+      if (user) {
+        loadUserMoods(user.id);
+        loadUserHabits(user.id);
+      } else {
         setUserMoods([]);
         setMoodsLoading(false);
         setUserHabits([]);
+        setMonthShapes({});
         // Clear all entry data on sign-out
         setMoodData({}); setHabitData({}); setSleepData({}); setJournalData({}); setWeatherData({});
+        setOpenEntry(null); setMoodDrawerOpen(false);
       }
+    }
+
+    supabase.auth.getSession().then(({ data: { session } }) => applyUser(session?.user ?? null));
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") setPasswordRecovery(true);
+      applyUser(session?.user ?? null);
     });
 
     return () => subscription.unsubscribe();
   }, []);
 
   // ── Load month data ────────────────────────────────────────────────────────
+  // Keyed on the user's id (not the user object, which changes identity on
+  // every token refresh) and guarded so a slow response for a month the user
+  // has already left can't overwrite the one they're looking at.
+  const userId = currentUser?.id;
   useEffect(() => {
-    if (!currentUser) return;
-    loadMonth(year, monthIdx + 1).then(({ moodData: m, habitData: h, sleepData: s, journalData: j, weatherData: w }) => {
+    if (!userId) return;
+    let cancelled = false;
+    loadMonth(year, monthIdx + 1).then(({ error, moodData: m, habitData: h, sleepData: s, journalData: j, weatherData: w }) => {
+      if (cancelled) return;
+      if (error) {
+        showSaveError("Couldn't load this month. Reload to try again — anything you add won't overwrite existing entries.");
+      }
       setMoodData(m || {});
       setHabitData(h || {});
       setSleepData(s || {});
       setJournalData(j || {});
       setWeatherData(w || {});
     });
-  }, [currentUser, monthIdx, year]);
+    return () => { cancelled = true; };
+  }, [userId, monthIdx, year]);
 
   // ── Scroll month nav to current month ─────────────────────────────────────
   useEffect(() => {
@@ -110,18 +124,40 @@ export default function App() {
     }
   }, [isCurrentMonth, tab]);
 
-  // ── upsert convenience wrapper ─────────────────────────────────────────────
-  // Merges partial field updates with existing state so callers only pass what changed.
-  // Uses cached currentUser — never calls getUser() on every write.
-  const upsert = useCallback((day, fields) => {
-  return upsertDay(currentUser?.id, year, monthIdx + 1, day, {
-    moods:          fields.moods        ?? (moodData[day]    || []),
-    habits:         fields.habits       ?? (habitData[day]   || []),
-    sleep_hours:    fields.sleep_hours  !== undefined ? fields.sleep_hours  : (sleepData[day]   ?? null),
-    journal_text:   fields.journal_text !== undefined ? fields.journal_text : (journalData[day] ?? null),
-    weather_report: fields.weather_report !== undefined ? fields.weather_report : (weatherData[day] ?? null),
-  });
-}, [year, monthIdx, moodData, habitData, sleepData, journalData, weatherData, currentUser]);
+  // Leaving the weather tab forgets the journal-entry day so the next visit shows today.
+  useEffect(() => {
+    if (tab !== "weather") setWeatherDay(null);
+  }, [tab]);
+
+  // ── save helper ────────────────────────────────────────────────────────────
+  // Sends ONLY the columns that changed. A row-wide upsert built from React
+  // state would overwrite columns we haven't loaded (failed load, stale tab,
+  // another device) with empty values — Postgres leaves omitted columns alone.
+  // On failure: runs `rollback` (if given) and shows a visible error, so the UI
+  // never claims data is saved when it isn't.
+  const [saveError, setSaveError] = useState(null);
+  const saveErrorTimer = useRef(null);
+  const showSaveError = useCallback((msg) => {
+    setSaveError(msg);
+    clearTimeout(saveErrorTimer.current);
+    saveErrorTimer.current = setTimeout(() => setSaveError(null), 6000);
+  }, []);
+  useEffect(() => () => clearTimeout(saveErrorTimer.current), []);
+
+  // Rollbacks only run if the user is still on the month the write started in;
+  // otherwise they'd patch the wrong month's state (loadMonth refetches anyway).
+  const monthKeyRef = useRef("");
+  monthKeyRef.current = `${year}-${monthIdx}`;
+
+  const persist = useCallback(async (day, fields, { rollback, message } = {}) => {
+    const startKey = monthKeyRef.current;
+    const { error } = await upsertDay(currentUser?.id, year, monthIdx + 1, day, fields);
+    if (error) {
+      if (monthKeyRef.current === startKey) rollback?.();
+      showSaveError(message || "Couldn't save that change. Check your connection and try again.");
+    }
+    return { error };
+  }, [currentUser?.id, year, monthIdx, showSaveError]);
 
   // ── loadUserMoods ──────────────────────────────────────────────────────────
   // Seeds default moods exactly once (idempotent via user_settings.moods_seeded).
@@ -172,7 +208,9 @@ export default function App() {
     }
   }
 async function loadUserHabits(userId) {
-  // Seed if first time
+  // Seed if first time. Upsert + ignoreDuplicates (not a bare insert) so two
+  // concurrent first-login loads can't collide on UNIQUE (user_id, habit_id)
+  // and leave the user with no habits.
   const { count, error: countError } = await supabase
     .from("user_habits")
     .select("*", { count: "exact", head: true })
@@ -184,8 +222,8 @@ async function loadUserHabits(userId) {
     const seedRows = DEFAULT_HABITS.map(h => ({ ...h, user_id: userId }));
     const { error: seedError } = await supabase
       .from("user_habits")
-      .insert(seedRows);
-    if (seedError) { console.error("loadUserHabits seed:", seedError); return; }
+      .upsert(seedRows, { onConflict: "user_id,habit_id", ignoreDuplicates: true });
+    if (seedError) console.error("loadUserHabits seed:", seedError); // still try to fetch below
   }
 
   // Fetch active habits
@@ -197,6 +235,8 @@ async function loadUserHabits(userId) {
     .order("sort_order", { ascending: true });
 
   if (error) { console.error("loadUserHabits fetch:", error); return; }
+  // Ignore the result if the user signed out / switched while this was in flight.
+  if (activeUserIdRef.current !== userId) return;
   setUserHabits(data ?? []);
 }
 
@@ -271,49 +311,66 @@ async function loadUserHabits(userId) {
   }
 
   // ── Entry mutations ────────────────────────────────────────────────────────
+  function setDay(setter, day, value) {
+    setter(prev => {
+      const nd = { ...prev };
+      if (value === undefined) delete nd[day]; else nd[day] = value;
+      return nd;
+    });
+  }
+
   async function toggleMood(day, moodId) {
-    const arr = moodData[day] ? [...moodData[day]] : [];
+    const prevArr = moodData[day];
+    const arr = prevArr ? [...prevArr] : [];
     const idx = arr.indexOf(moodId);
     if (idx >= 0) arr.splice(idx, 1);
     else if (arr.length < 3) arr.push(moodId);
     else return;
-    const nd = { ...moodData };
-    if (arr.length === 0) delete nd[day]; else nd[day] = arr;
-    setMoodData(nd);
-    await upsert(day, { moods: arr });
+    setDay(setMoodData, day, arr.length ? arr : undefined);
+    await persist(day, { moods: arr }, { rollback: () => setDay(setMoodData, day, prevArr) });
   }
 
   async function removeLastMood(day) {
-    const arr = moodData[day] ? [...moodData[day]] : [];
-    if (arr.length === 0) return;
-    arr.pop();
-    const nd = { ...moodData };
-    if (arr.length === 0) delete nd[day]; else nd[day] = arr;
-    setMoodData(nd);
-    await upsert(day, { moods: arr });
+    const prevArr = moodData[day];
+    if (!prevArr?.length) return;
+    const arr = prevArr.slice(0, -1);
+    setDay(setMoodData, day, arr.length ? arr : undefined);
+    await persist(day, { moods: arr }, { rollback: () => setDay(setMoodData, day, prevArr) });
   }
 
   async function toggleHabit(day, habitId) {
-    const nd = { ...habitData };
-    const s  = new Set(nd[day] || []);
+    const prevArr = habitData[day];
+    const s = new Set(prevArr || []);
     s.has(habitId) ? s.delete(habitId) : s.add(habitId);
-    nd[day] = [...s];
-    setHabitData(nd);
-    await upsert(day, { habits: nd[day] });
+    const arr = [...s];
+    setDay(setHabitData, day, arr);
+    await persist(day, { habits: arr }, { rollback: () => setDay(setHabitData, day, prevArr) });
   }
 
   async function updateSleep(day, hours) {
-    const nd = { ...sleepData };
-    if (hours === null || hours === undefined || isNaN(hours)) delete nd[day]; else nd[day] = hours;
-    setSleepData(nd);
-    await upsert(day, { sleep_hours: nd[day] ?? null });
+    const prev = sleepData[day];
+    // Only accept a real number in a sane range; anything else clears the cell.
+    const valid = typeof hours === "number" && Number.isFinite(hours) && hours >= 0 && hours <= 24;
+    const next = valid ? hours : undefined;
+    setDay(setSleepData, day, next);
+    await persist(day, { sleep_hours: next ?? null }, { rollback: () => setDay(setSleepData, day, prev) });
   }
 
+  // Journal and weather keep the user's text on screen if a save fails (rolling
+  // back would discard what they just wrote); the next autosave retries.
   async function updateJournal(day, text) {
-    const nd = { ...journalData };
-    if (!text || text.trim() === "") delete nd[day]; else nd[day] = text;
-    setJournalData(nd);
-    await upsert(day, { journal_text: nd[day] ?? null });
+    const empty = !text || text.trim() === "";
+    setDay(setJournalData, day, empty ? undefined : text);
+    await persist(day, { journal_text: empty ? null : text }, {
+      message: "Couldn't save your journal entry. Keep this page open and we'll retry on your next edit.",
+    });
+  }
+
+  async function saveWeather(day, report) {
+    setDay(setWeatherData, day, report);
+    return persist(day, { weather_report: report }, {
+      message: "Your report was generated but couldn't be saved. Take a screenshot before leaving this page.",
+    });
   }
 
   // ── Render guards ──────────────────────────────────────────────────────────
@@ -438,11 +495,7 @@ async function loadUserHabits(userId) {
             month={monthIdx + 1}
             day={openWeatherDay}
             dayData={{ weather_report: weatherData[openWeatherDay] || null }}
-            onSave={(fields) => {
-              const w = fields.weather_report;
-              setWeatherData(prev => ({ ...prev, [openWeatherDay]: w }));
-              upsertDay(currentUser?.id, year, monthIdx + 1, openWeatherDay, { weather_report: w });
-            }}
+            onSave={(fields) => saveWeather(openWeatherDay, fields.weather_report)}
               currentUser={currentUser}
             />
           )}
@@ -488,11 +541,23 @@ async function loadUserHabits(userId) {
       onBack={() => setOpenEntry(null)}
       dayData={{ weather_report: weatherData[openEntry] || null }}
       onOpenWeather={() => {
+        setWeatherDay(openEntry);
         setOpenEntry(null);
         setTab("weather");
       }}
     />
   )}
+
+      {/* Save-failure toast */}
+      {saveError && (
+        <div role="alert" onClick={() => setSaveError(null)} style={{
+          position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: "84px",
+          maxWidth: "min(92vw, 420px)", padding: "10px 16px", borderRadius: "12px",
+          background: "#7a2a2a", color: "#fff", fontSize: "13px", lineHeight: 1.4,
+          boxShadow: "0 4px 18px rgba(0,0,0,0.25)", zIndex: 300, cursor: "pointer",
+          fontFamily: "'DM Sans', sans-serif",
+        }}>{saveError}</div>
+      )}
 
       {/* Mood drawer */}
       <MoodDrawer

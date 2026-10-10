@@ -4,3 +4,8 @@ dist
 .env
 .DS_Store
 .sf
+
+# Supabase CLI link state
+supabase/.temp
+.vercel
+.env*

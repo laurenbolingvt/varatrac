@@ -11,12 +11,22 @@ function JournalEntry({ day, monthIdx, year, month, text, onSave, onBack, moodDa
   const textareaRef       = useRef(null);
 
   useEffect(() => { setTimeout(() => textareaRef.current?.focus(), 120); }, []);
-  useEffect(() => () => clearTimeout(timerRef.current), []);
+  // Pending = typed but not yet autosaved. Flushed on unmount so closing the
+  // overlay by any route (sign-out, tab switch…) doesn't drop the last edit.
+  const pendingRef = useRef(null);
+  const onSaveRef  = useRef(onSave);
+  onSaveRef.current = onSave;
+  useEffect(() => () => {
+    clearTimeout(timerRef.current);
+    if (pendingRef.current !== null) onSaveRef.current(pendingRef.current);
+  }, []);
 
   function handleChange(e) {
-    setValue(e.target.value);
+    const text = e.target.value;
+    setValue(text);
+    pendingRef.current = text;
     clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => onSave(e.target.value), 900);
+    timerRef.current = setTimeout(() => { pendingRef.current = null; onSave(text); }, 900);
   }
 
   // Resolve mood objects for this day using userMoods (not the old MOODS constant)
@@ -64,7 +74,7 @@ function JournalEntry({ day, monthIdx, year, month, text, onSave, onBack, moodDa
         <span style={{ fontSize: "11px", color: "var(--vt-text-tertiary)", letterSpacing: "0.3px" }}>
           {wordCount > 0 ? `${wordCount} word${wordCount !== 1 ? "s" : ""}` : "start writing…"}
         </span>
-        <button onClick={() => { clearTimeout(timerRef.current); onSave(value); onBack(); }} style={{ border: "none", background: month.accent, color: "#fff", borderRadius: "12px", padding: "6px 14px", cursor: "pointer", fontFamily: "'DM Sans', sans-serif", fontSize: "12px", fontWeight: "500" }}>
+        <button onClick={() => { clearTimeout(timerRef.current); pendingRef.current = null; onSave(value); onBack(); }} style={{ border: "none", background: month.accent, color: "#fff", borderRadius: "12px", padding: "6px 14px", cursor: "pointer", fontFamily: "'DM Sans', sans-serif", fontSize: "12px", fontWeight: "500" }}>
           Save
         </button>
       </div>

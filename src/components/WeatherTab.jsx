@@ -254,12 +254,31 @@ export default function WeatherTab({ year, month, day, dayData, onSave }) {
   const [openFree, setOpenFree]             = useState({});
   const [report, setReport]                 = useState(existingReport?.report || null);
   const [issued, setIssued]                 = useState(!!existingReport?.report);
-  const [generationCount, setGenerationCount] = useState(existingReport?.generation_count || 0);
+  const [generationCount, setGenerationCount] = useState(0); // filled from the server on mount
   const [generatedAt, setGeneratedAt]       = useState(existingReport?.generated_at || null);
   const [showRedoConfirm, setShowRedoConfirm] = useState(false);
   const [loading, setLoading]               = useState(false);
   const [error, setError]                   = useState(null);
   const cardRefs                            = useRef([]);
+
+  // ── Server-authoritative usage ────────────────────────────────────────────
+  // The daily cap lives in Postgres, keyed by the database's (UTC) date and
+  // shared across every day's entry — so the count shown here must come from
+  // there, not from the saved entry's own generation_count.
+  useEffect(() => {
+    let cancelled = false;
+    const utcToday = new Date().toISOString().slice(0, 10);
+    supabase
+      .from("weather_generation_counts")
+      .select("count")
+      .eq("gen_date", utcToday)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (cancelled || error) return;
+        setGenerationCount(data?.count ?? 0);
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   // ── Sync on day/month/year change ────────────────────────────────────────
   useEffect(() => {
@@ -269,7 +288,6 @@ export default function WeatherTab({ year, month, day, dayData, onSave }) {
     setFreeTexts(makeFreeTexts(ex, sl));
     setReport(ex?.report || null);
     setIssued(!!ex?.report);
-    setGenerationCount(ex?.generation_count || 0);
     setGeneratedAt(ex?.generated_at || null);
     setOpenFree({});
     setError(null);
@@ -318,6 +336,10 @@ export default function WeatherTab({ year, month, day, dayData, onSave }) {
     setOpenFree(prev => ({ ...prev, [qIdx]: !prev[qIdx] }));
   };
 
+  // ── Date string ───────────────────────────────────────────────────────────
+  const dateObj = new Date(year, month - 1, day);
+  const dateStr = `${DAYS[dateObj.getDay()]}, ${MONTHS[month - 1]} ${day}, ${year}`;
+
   // ── Generate — calls /api/weather instead of assembleReport ──────────────
   const handleGenerate = useCallback(async () => {
     if (!canGenerate) return;
@@ -344,16 +366,16 @@ export default function WeatherTab({ year, month, day, dayData, onSave }) {
       });
       const data = await res.json();
 
+      if (typeof data.used === "number") setGenerationCount(data.used);
       if (!res.ok || !data.report) {
         throw new Error(data.error || "Something went wrong generating your report.");
       }
 
-      const newCount = generationCount + 1;
+      const newCount = typeof data.used === "number" ? data.used : generationCount + 1;
       const now      = new Date().toISOString();
 
       setReport(data.report);
       setIssued(true);
-      setGenerationCount(newCount);
       setGeneratedAt(now);
 
       const payload = {
@@ -373,7 +395,7 @@ export default function WeatherTab({ year, month, day, dayData, onSave }) {
     } finally {
       setLoading(false);
     }
-  }, [canGenerate, slots, selections, freeTexts, generationCount, onSave]);
+  }, [canGenerate, slots, selections, freeTexts, generationCount, onSave, dateStr, season]);
 
   // ── Redo (clear all — same as Guide 05, also resets AI state) ────────────
   const handleRedoConfirm = () => {
@@ -383,12 +405,10 @@ export default function WeatherTab({ year, month, day, dayData, onSave }) {
     setOpenFree({});
     setReport(null);
     setIssued(false);
-    // Note: generationCount is NOT reset — redo doesn't refund a generation
+    // Persist the clear, otherwise a reload brings the old report back.
+    // generationCount is NOT reset — redo doesn't refund a generation.
+    onSave({ weather_report: null });
   };
-
-  // ── Date string ───────────────────────────────────────────────────────────
-  const dateObj = new Date(year, month - 1, day);
-  const dateStr = `${DAYS[dateObj.getDay()]}, ${MONTHS[month - 1]} ${day}, ${year}`;
 
   // ─── Render ───────────────────────────────────────────────────────────────
   return (

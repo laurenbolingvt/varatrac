@@ -7,7 +7,8 @@ export const supabase = createClient(
 
 // ── loadMonth ─────────────────────────────────────────────────────────────────
 // Fetches all entry rows for a given year + month (1-indexed).
-// Returns four lookup objects keyed by day number.
+// Returns five lookup objects keyed by day number, or { error } if the fetch
+// failed — callers must be able to tell "empty month" from "couldn't load".
 export async function loadMonth(year, month) {
   const { data, error } = await supabase
     .from("entries")
@@ -15,7 +16,7 @@ export async function loadMonth(year, month) {
     .eq("year", year)
     .eq("month", month);
 
-  if (error) { console.error("loadMonth:", error); return {}; }
+  if (error) { console.error("loadMonth:", error); return { error }; }
 
   const moodData = {}, habitData = {}, sleepData = {}, journalData = {}, weatherData = {};
   for (const row of data || []) {
@@ -29,7 +30,9 @@ export async function loadMonth(year, month) {
 }
 
 // ── upsertDay ─────────────────────────────────────────────────────────────────
-// Writes one day's row. RLS requires user_id on every row — omitting it causes
+// Writes one day's row. Pass ONLY the columns that changed — omitted columns
+// are left untouched by the upsert, which keeps stale clients from clobbering
+// data they never loaded. RLS requires user_id on every row — omitting it causes
 // Supabase to silently reject the write (data looks saved in React state but
 // vanishes on refresh). See CLAUDE.md "Hard-Won Gotchas" for the incident this
 // guarded against.

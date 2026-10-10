@@ -65,6 +65,12 @@ describe("upsertDay", () => {
     expect(result.error).toBeTruthy();
   });
 
+  it("sends only the columns it was given (no clobbering of unloaded columns)", async () => {
+    await upsertDay("user-123", 2026, 9, 12, { habits: ["meds"] });
+    const [row] = mockFrom.mock.results[0].value.upsert.mock.calls[0];
+    expect(Object.keys(row).sort()).toEqual(["day", "habits", "month", "updated_at", "user_id", "year"]);
+  });
+
   it("forwards a Supabase error instead of swallowing it", async () => {
     setUpsertResult({ error: { message: "RLS violation" } });
     const result = await upsertDay("user-123", 2026, 9, 12, {});
@@ -103,9 +109,10 @@ describe("loadMonth", () => {
     expect(result.sleepData).toEqual({ 5: 0 });
   });
 
-  it("returns empty objects when Supabase errors instead of throwing", async () => {
+  it("returns { error } (not an empty month) when Supabase errors", async () => {
     setSelectResult({ data: null, error: { message: "network error" } });
     const result = await loadMonth(2026, 9);
-    expect(result).toEqual({});
+    expect(result.error).toEqual({ message: "network error" });
+    expect(result.moodData).toBeUndefined();
   });
 });

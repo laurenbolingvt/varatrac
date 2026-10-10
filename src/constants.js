@@ -48,3 +48,9 @@ export const DEFAULT_HABITS = [
 ];
 
 export const MAX_HABITS = 15; // Excludes sleep. Cap enforced in HabitDrawer.
+
+// Real day count for a month (monthIdx is 0-based). MONTH_DATA.days is Feb = 28;
+// use this so leap years (Feb 29) can be logged.
+export function daysInMonth(year, monthIdx) {
+  return new Date(year, monthIdx + 1, 0).getDate();
+}
