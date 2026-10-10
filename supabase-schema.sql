@@ -167,9 +167,16 @@ SET search_path = public
 AS $$
 DECLARE
   v_new_count int;
+  -- Backstop against mass signups: total AI generations per day across ALL users.
+  -- Per-user caps alone can't stop many throwaway accounts. Raise as you grow.
+  v_global_max constant int := 300;
 BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'NOT_AUTHENTICATED' USING ERRCODE = 'P0001';
+  END IF;
+
+  IF (SELECT COALESCE(SUM(count), 0) FROM weather_generation_counts WHERE gen_date = CURRENT_DATE) >= v_global_max THEN
+    RAISE EXCEPTION 'GLOBAL_LIMIT_REACHED' USING ERRCODE = 'P0001';
   END IF;
 
   INSERT INTO weather_generation_counts (user_id, gen_date, count)

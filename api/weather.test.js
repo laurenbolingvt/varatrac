@@ -21,7 +21,7 @@ function req(body, { auth = "Bearer tok", method = "POST", raw } = {}) {
 beforeEach(() => {
   vi.unstubAllGlobals();
   rpc.mockReset().mockResolvedValue({ data: 1, error: null });
-  getUser.mockReset().mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
+  getUser.mockReset().mockResolvedValue({ data: { user: { id: "u1", email_confirmed_at: "2026-01-01T00:00:00Z" } }, error: null });
   process.env.VITE_SUPABASE_URL = "http://sb";
   process.env.VITE_SUPABASE_ANON_KEY = "anon";
   process.env.ANTHROPIC_API_KEY = "sk";
@@ -35,6 +35,17 @@ describe("api/weather", () => {
   it("rejects non-POST and missing auth", async () => {
     expect((await handler(req(null, { method: "GET" }))).status).toBe(405);
     expect((await handler(req({}, { auth: null }))).status).toBe(401);
+  });
+
+  it("403s unconfirmed emails before touching quota", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "u1", email_confirmed_at: null } }, error: null });
+    expect((await handler(req({ answers: goodAnswers }))).status).toBe(403);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("returns 503 when the global daily budget is exhausted", async () => {
+    rpc.mockResolvedValueOnce({ error: { message: "GLOBAL_LIMIT_REACHED" } });
+    expect((await handler(req({ answers: goodAnswers }))).status).toBe(503);
   });
 
   it("accepts 4 of 6 answers (matches the UI's unlock rule) and returns the report", async () => {

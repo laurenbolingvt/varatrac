@@ -54,6 +54,11 @@ export default async function handler(req) {
     })
   }
 
+  // Unconfirmed addresses (throwaway signups) don't get to spend the AI budget.
+  if (!user.email_confirmed_at) {
+    return json({ error: 'Please confirm your email address to use this feature.' }, 403)
+  }
+
   // ── Parse + validate BEFORE touching the quota ───────────────────────────
   // A request that fails validation must never cost the user a generation.
   let body
@@ -99,6 +104,9 @@ export default async function handler(req) {
   if (limitError) {
     if (limitError.message?.includes('GENERATION_LIMIT_REACHED')) {
       return json({ error: "You've reached today's limit of 2 reports. Come back tomorrow.", used: MAX_PER_DAY }, 429)
+    }
+    if (limitError.message?.includes('GLOBAL_LIMIT_REACHED')) {
+      return json({ error: 'Reports are paused for today — please try again tomorrow.' }, 503)
     }
     console.error('weather: limit check failed', limitError)
     return json({ error: 'Could not verify generation limit' }, 500)

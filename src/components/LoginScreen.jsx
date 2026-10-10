@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { supabase } from "../supabase.js";
+import Turnstile, { TURNSTILE_SITE_KEY } from "./Turnstile.jsx";
 
 export default function LoginScreen() {
   const [email,           setEmail]           = useState("");
@@ -11,6 +12,15 @@ export default function LoginScreen() {
   const [resetSent,        setResetSent]       = useState(false);      // password-reset email sent
   const [loading,          setLoading]         = useState(false);
   const [error,            setError]           = useState("");
+
+  // Human-check (Cloudflare Turnstile). Tokens are single-use, so every auth
+  // attempt resets the widget by bumping captchaKey. No site key = check is off.
+  const [captchaToken, setCaptchaToken] = useState(null);
+  const [captchaKey,   setCaptchaKey]   = useState(0);
+  const captchaRequired = !!TURNSTILE_SITE_KEY;
+  const captchaOptions  = captchaRequired ? { captchaToken } : {};
+  function resetCaptcha() { setCaptchaToken(null); setCaptchaKey(k => k + 1); }
+  function onCaptchaToken(token, err) { setCaptchaToken(token); if (err) setError(err); }
 
   function switchMode(val) {
     setMode(val);
@@ -26,8 +36,10 @@ export default function LoginScreen() {
     const { error } = await supabase.auth.signInWithPassword({
       email:    email.trim(),
       password: password.trim(),
+      options:  captchaOptions,
     });
     setLoading(false);
+    if (error) resetCaptcha();
     if (error) setError(error.message);
   }
 
@@ -46,9 +58,10 @@ export default function LoginScreen() {
     const { data, error } = await supabase.auth.signUp({
       email:    email.trim(),
       password: password.trim(),
-      options:  { emailRedirectTo: window.location.origin },
+      options:  { emailRedirectTo: window.location.origin, ...captchaOptions },
     });
     setLoading(false);
+    resetCaptcha();
     if (error) { setError(error.message); return; }
     // If email confirmation is off in the Supabase project, signUp returns an
     // active session immediately and onAuthStateChange (in App.jsx) takes it
@@ -63,9 +76,10 @@ export default function LoginScreen() {
     setError("");
     const { error } = await supabase.auth.signInWithOtp({
       email:   email.trim(),
-      options: { emailRedirectTo: window.location.origin },
+      options: { emailRedirectTo: window.location.origin, ...captchaOptions },
     });
     setLoading(false);
+    resetCaptcha();
     if (error) { setError(error.message); return; }
     setSent(true);
   }
@@ -75,12 +89,18 @@ export default function LoginScreen() {
       setError("Enter your email above first, then tap \"Forgot password?\" again.");
       return;
     }
+    if (captchaRequired && !captchaToken) {
+      setError("Please complete the human check first.");
+      return;
+    }
     setLoading(true);
     setError("");
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo: window.location.origin,
+      ...captchaOptions,
     });
     setLoading(false);
+    resetCaptcha();
     if (error) { setError(error.message); return; }
     setResetSent(true);
   }
@@ -95,7 +115,7 @@ export default function LoginScreen() {
 
   const submit = mode === "password" ? handlePassword : mode === "signup" ? handleSignUp : handleMagicLink;
   const submitDisabled =
-    loading || !email.trim() ||
+    loading || !email.trim() || (captchaRequired && !captchaToken) ||
     (mode === "password" && !password.trim()) ||
     (mode === "signup" && (!password.trim() || !confirmPassword.trim()));
   const submitLabel = loading
@@ -215,6 +235,9 @@ export default function LoginScreen() {
               </button>
             </div>
           )}
+
+          {/* Human check — shown only when VITE_TURNSTILE_SITE_KEY is set */}
+          <Turnstile key={captchaKey} onToken={onCaptchaToken} />
 
           {error && (
             <p style={{ color: "#C05050", fontSize: "12px", margin: "0 0 10px" }}>{error}</p>
