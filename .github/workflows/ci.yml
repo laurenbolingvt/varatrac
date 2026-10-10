@@ -21,3 +21,6 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ci-placeholder
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
+      - name: Audit all dependencies (informational)
+        run: npm audit --audit-level=high
+        continue-on-error: true
