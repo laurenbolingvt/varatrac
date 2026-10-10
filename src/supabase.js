@@ -45,3 +45,82 @@ export async function upsertDay(userId, year, month, day, fields) {
   if (error) console.error("upsertDay:", error);
   return { error };
 }
+// ── exportAllData ─────────────────────────────────────────────────────────────
+// Everything this user has stored, for the "Export my data" button. RLS already
+// limits every query to their own rows. Supabase returns at most 1000 rows per
+// request, so entries are paged — years of daily data would otherwise be
+// silently truncated.
+const PAGE = 1000;
+
+async function fetchAll(table, orderCols) {
+  const rows = [];
+  for (let from = 0; ; from += PAGE) {
+    let q = supabase.from(table).select("*");
+    for (const c of orderCols) q = q.order(c, { ascending: true });
+    const { data, error } = await q.range(from, from + PAGE - 1);
+    if (error) return { error };
+    rows.push(...data);
+    if (data.length < PAGE) return { rows };
+  }
+}
+
+export async function exportAllData() {
+  const [entries, moods, habits, settings] = await Promise.all([
+    fetchAll("entries",      ["year", "month", "day"]),
+    fetchAll("user_moods",   ["sort_order"]),
+    fetchAll("user_habits",  ["sort_order"]),
+    fetchAll("user_settings", ["created_at"]),
+  ]);
+  const failed = [entries, moods, habits, settings].find(r => r.error);
+  if (failed) { console.error("exportAllData:", failed.error); return { error: failed.error }; }
+
+  return {
+    data: {
+      exported_at: new Date().toISOString(),
+      format_version: 1,
+      entries: entries.rows,
+      moods: moods.rows,
+      habits: habits.rows,
+      settings: settings.rows,
+    },
+  };
+}
+
+// Spreadsheet formulas in user text ("=HYPERLINK(…)") would execute when the CSV
+// is opened in Excel/Sheets, so cells starting with = + - @ are neutralised.
+function csvCell(value) {
+  let s = value == null ? "" : String(value);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+// One row per logged day, with mood/habit ids resolved to the names the user
+// gave them (including ones they've since deleted).
+export function entriesToCsv({ entries = [], moods = [], habits = [] }) {
+  const moodName  = new Map(moods.map(m => [m.mood_id, m.name]));
+  const habitName = new Map(habits.map(h => [h.habit_id, h.name]));
+  const header = ["date", "moods", "habits", "sleep_hours", "journal"];
+  const lines = [header.join(",")];
+  for (const e of entries) {
+    const date = `${e.year}-${String(e.month).padStart(2, "0")}-${String(e.day).padStart(2, "0")}`;
+    lines.push([
+      date,
+      (e.moods  || []).map(id => moodName.get(id)  ?? id).join("; "),
+      (e.habits || []).map(id => habitName.get(id) ?? id).join("; "),
+      e.sleep_hours,
+      e.journal_text,
+    ].map(csvCell).join(","));
+  }
+  return lines.join("\n");
+}
+
+// ── deleteMyAccount ───────────────────────────────────────────────────────────
+// Calls the delete_my_account() RPC (see supabase-schema.sql), which removes the
+// auth user and — via ON DELETE CASCADE — every row they own. The local session
+// is then dropped without a server round-trip (the server session is already gone).
+export async function deleteMyAccount() {
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) { console.error("deleteMyAccount:", error); return { error }; }
+  await supabase.auth.signOut({ scope: "local" });
+  return { error: null };
+}

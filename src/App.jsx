@@ -10,6 +10,7 @@ import HabitsTab   from "./components/HabitsTab.jsx";
 import StatsTab    from "./components/StatsTab.jsx";
 import JournalTab, { JournalEntry } from "./components/JournalTab.jsx";
 import WeatherTab from "./components/WeatherTab";
+import AccountPanel from "./components/AccountPanel.jsx";
 
 export default function App() {
   const today = new Date();
@@ -45,6 +46,7 @@ export default function App() {
   const [moodsError,   setMoodsError]   = useState(null);
   const [userHabits, setUserHabits] = useState([]);
   const [moodDrawerOpen, setMoodDrawerOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [monthShapes, setMonthShapes] = useState({});
 
   // ── Auth listener ──────────────────────────────────────────────────────────
@@ -72,7 +74,7 @@ export default function App() {
         setMonthShapes({});
         // Clear all entry data on sign-out
         setMoodData({}); setHabitData({}); setSleepData({}); setJournalData({}); setWeatherData({});
-        setOpenEntry(null); setMoodDrawerOpen(false);
+        setOpenEntry(null); setMoodDrawerOpen(false); setAccountOpen(false);
       }
     }
 
@@ -421,7 +423,10 @@ async function loadUserHabits(userId) {
             cursor: "pointer", whiteSpace: "nowrap", transition: "all 0.2s ease", flexShrink: 0,
           }}>{m.short}</button>
         ))}
-        <button onClick={() => supabase.auth.signOut()} style={{ marginLeft: "auto", padding: "6px 12px", borderRadius: "20px", border: "none", background: "transparent", color: "var(--vt-text-tertiary)", fontFamily: "'DM Sans', sans-serif", fontSize: "12px", cursor: "pointer", flexShrink: 0 }}>
+        <button onClick={() => setAccountOpen(true)} style={{ marginLeft: "auto", padding: "6px 12px", borderRadius: "20px", border: "none", background: "transparent", color: "var(--vt-text-tertiary)", fontFamily: "'DM Sans', sans-serif", fontSize: "12px", cursor: "pointer", flexShrink: 0 }}>
+          Account
+        </button>
+        <button onClick={() => supabase.auth.signOut()} style={{ padding: "6px 12px", borderRadius: "20px", border: "none", background: "transparent", color: "var(--vt-text-tertiary)", fontFamily: "'DM Sans', sans-serif", fontSize: "12px", cursor: "pointer", flexShrink: 0 }}>
           Sign out
         </button>
       </div>
@@ -547,6 +552,8 @@ async function loadUserHabits(userId) {
       }}
     />
   )}
+
+      {accountOpen && <AccountPanel user={currentUser} onClose={() => setAccountOpen(false)} />}
 
       {/* Save-failure toast */}
       {saveError && (

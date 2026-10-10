@@ -98,6 +98,8 @@ CREATE TABLE IF NOT EXISTS user_habits (
   created_at  timestamptz NOT NULL DEFAULT now(),
   UNIQUE (user_id, habit_id)
 );
+-- The live table was created without this default (icon is optional in the app).
+ALTER TABLE user_habits ALTER COLUMN icon SET DEFAULT '';
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'user_habits_name_len') THEN
     ALTER TABLE user_habits ADD CONSTRAINT user_habits_name_len CHECK (char_length(name) BETWEEN 1 AND 60) NOT VALID;
@@ -214,10 +216,34 @@ $$;
 
 -- Supabase also grants EXECUTE directly to anon on new public functions, so
 -- revoke it explicitly: only signed-in users may call these.
+-- ── RPC: let a signed-in user delete their own account (used by Account panel) ─
+-- Deleting the auth.users row cascades (ON DELETE CASCADE) to entries,
+-- user_moods, user_habits, user_settings and weather_generation_counts, and
+-- Supabase removes the user's sessions/refresh tokens with it. Browsers can't
+-- delete auth users directly, hence SECURITY DEFINER. Only ever touches
+-- auth.uid() — there is no user-id argument to abuse. Empty search_path +
+-- fully-qualified names so nothing can be shadowed.
+CREATE OR REPLACE FUNCTION delete_my_account()
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'NOT_AUTHENTICATED' USING ERRCODE = 'P0001';
+  END IF;
+
+  DELETE FROM auth.users WHERE id = auth.uid();
+END;
+$$;
+
 REVOKE ALL ON FUNCTION increment_weather_generation(int) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION refund_weather_generation()       FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION delete_my_account()               FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION increment_weather_generation(int) TO authenticated;
 GRANT EXECUTE ON FUNCTION refund_weather_generation()       TO authenticated;
+GRANT EXECUTE ON FUNCTION delete_my_account()               TO authenticated;
 
 -- All CHECK constraints were VALIDATEd against the live project on 2026-10-09
 -- (every existing row passes). On a fresh project there is nothing to validate.
