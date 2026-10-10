@@ -38,6 +38,9 @@ function JournalEntry({ day, monthIdx, year, month, text, onSave, onBack, moodDa
   const weatherText = typeof weatherReportData === "string"
     ? weatherReportData
     : weatherReportData?.report || null;
+  // The Weather tab only exists for the current month, so only offer the jump there.
+  const now = new Date();
+  const canOpenWeather = !!onOpenWeather && year === now.getFullYear() && monthIdx === now.getMonth();
 
   // formatEntryDate needs year — passed as prop now (was broken in old file using module-scope var)
   function formatEntryDate() {
@@ -111,10 +114,22 @@ function JournalEntry({ day, monthIdx, year, month, text, onSave, onBack, moodDa
           borderTop: "1px solid var(--vt-border)",
         }}>
           <div style={{
-            fontSize: "10px", letterSpacing: "0.18em", textTransform: "uppercase",
-            color: "var(--vt-text-secondary)", marginBottom: 6,
+            display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6,
           }}>
-            Internal Weather
+            <span style={{
+              fontSize: "10px", letterSpacing: "0.18em", textTransform: "uppercase",
+              color: "var(--vt-text-secondary)",
+            }}>
+              Internal Weather
+            </span>
+            {canOpenWeather && (
+              <button onClick={onOpenWeather} style={{
+                border: "none", background: "transparent", padding: 0, cursor: "pointer",
+                fontFamily: "'DM Sans', sans-serif", fontSize: "11px", color: "var(--vt-accent)",
+              }}>
+                View in Weather →
+              </button>
+            )}
           </div>
           <div style={{
             fontFamily: "'Lora', serif", fontStyle: "italic",

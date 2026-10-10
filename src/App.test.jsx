@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act, cleanup, waitFor } from "@testing-library/react";
+import { render, screen, act, cleanup, waitFor, fireEvent } from "@testing-library/react";
 
 // Capture the auth callback so tests can emit sign-in / sign-out / refresh events.
 const h = vi.hoisted(() => ({ authCb: null, session: null }));
@@ -75,5 +75,29 @@ describe("App auth handling", () => {
     loadMonth.mockResolvedValue({ error: { message: "network" } });
     render(<App />);
     await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/couldn't load this month/i));
+  });
+});
+
+describe("journal -> weather link", () => {
+  it("opens the Weather tab on the journal entry's day, not today", async () => {
+    const t = new Date();
+    const day = t.getDate() === 1 ? 2 : 1;                       // any day that isn't today
+    const dateStr = new Date(t.getFullYear(), t.getMonth(), day)
+      .toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+    loadMonth.mockResolvedValue({
+      moodData: {}, habitData: {}, sleepData: {}, journalData: {},
+      weatherData: { [day]: { report: "Fog lifted by noon.", answers: {}, freeText: {} } },
+    });
+
+    render(<App />);
+    await screen.findByText(/days logged/);
+    fireEvent.click(screen.getByRole("button", { name: "journal" }));
+    fireEvent.click(await screen.findByText(String(day), { selector: "div,span,button" }));
+
+    fireEvent.click(await screen.findByText(/View in Weather/));
+
+    // Weather tab is showing that day's saved report, titled with that day's date.
+    expect(await screen.findByText(dateStr)).toBeTruthy();
+    expect(screen.getByText("Fog lifted by noon.")).toBeTruthy();
   });
 });
