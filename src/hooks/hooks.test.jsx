@@ -86,6 +86,21 @@ describe("useEntries", () => {
     expect(result.current.sleepData[4]).toBe(0);
   });
 
+  it("saves a weather report, and Redo (null) clears it with its own error message", async () => {
+    const onError = vi.fn();
+    const { result } = renderHook(() => useEntries("u1", 2026, 9, onError));
+    await waitFor(() => expect(loadMonth).toHaveBeenCalled());
+
+    await act(() => result.current.saveWeather(9, { report: "calm" }));
+    expect(upsertDay).toHaveBeenLastCalledWith("u1", 2026, 10, 9, { weather_report: { report: "calm" } });
+    expect(result.current.weatherData[9]).toEqual({ report: "calm" });
+
+    upsertDay.mockResolvedValue({ error: { message: "net" } });
+    await act(() => result.current.saveWeather(9, null));
+    expect(upsertDay).toHaveBeenLastCalledWith("u1", 2026, 10, 9, { weather_report: null });
+    expect(onError).toHaveBeenLastCalledWith(expect.stringMatching(/couldn't clear that report/i));
+  });
+
   it("reports a failed month load", async () => {
     const onError = vi.fn();
     loadMonth.mockResolvedValue({ error: { message: "net" } });

@@ -112,10 +112,13 @@ export function useEntries(userId, year, monthIdx, onError) {
     });
   }
 
+  // report === null means "Redo": clear the saved report.
   async function saveWeather(day, report) {
     setDay(setWeatherData, day, report);
     return persist(day, { weather_report: report }, {
-      message: "Your report was generated but couldn't be saved. Take a screenshot before leaving this page.",
+      message: report === null
+        ? "Couldn't clear that report. Please try again."
+        : "Your report was generated but couldn't be saved. Take a screenshot before leaving this page.",
     });
   }
 
