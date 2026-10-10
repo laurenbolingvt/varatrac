@@ -1,291 +1,410 @@
-# Deploying Your Mood Tracker: Supabase + Vercel
-### Step-by-step guide for cross-device access on Mac & iPhone
+# Deploying Varatrac: Supabase + Vercel
+### Set up your own copy, with cross-device sync, an iPhone home-screen app and optional AI weather reports
+
+> **Last updated:** October 2026. This guide describes the app as it works today: password sign-in
+> (with sign-up, password reset and an optional magic link), the Internal Weather AI tier, an Account
+> panel for exporting and deleting data, and optional bot protection. This guide is only about getting a copy running.
 
 ---
 
 ## Overview
 
-By the end of this guide your app will:
+When you finish this guide, your app will:
 - Live at a real URL (e.g. `https://my-tracker.vercel.app`)
-- Require a one-time magic-link login (no password needed)
-- Sync all data across your MacBook and iPhone automatically
-- Work as a home screen app on iPhone (no App Store required)
-- Auto-deploy whenever you update the code
+- Let people sign up and sign in with an email and password (magic link and "forgot password" also work)
+- Sync all data across your computer and iPhone
+- Work as a home-screen app on iPhone (no App Store needed)
+- Auto-deploy whenever you push code
+- Optionally generate AI "Internal Weather" reports (2 per person per day)
+- Let each person export or permanently delete their own data from the **Account** button
 
-**Time required:** ~45–60 minutes the first time.
+**Time required:** about 45–60 minutes the first time (plus ~15 minutes for the optional parts).
 
-**What you'll need:**
-- A GitHub account (free) — [github.com](https://github.com)
-- A Supabase account (free) — [supabase.com](https://supabase.com)
-- A Vercel account (free) — [vercel.com](https://vercel.com)
-- Node.js installed on your Mac — [nodejs.org](https://nodejs.org) (LTS version)
+**What you'll need** (all have free tiers):
+- A GitHub account: [github.com](https://github.com)
+- A Supabase account: [supabase.com](https://supabase.com)
+- A Vercel account: [vercel.com](https://vercel.com)
+- Node.js on your computer (LTS version): [nodejs.org](https://nodejs.org)
+- *Optional:* an Anthropic API key for the AI weather reports: [console.anthropic.com](https://console.anthropic.com)
+- *Optional:* a Cloudflare account for the sign-up "I'm human" check: [cloudflare.com](https://cloudflare.com)
+
+| Layer | Service | Role |
+|---|---|---|
+| Frontend | Vercel | Hosts the React app and one small server function (`api/weather.js`) |
+| Database | Supabase (Postgres) | Stores every entry, protected by Row Level Security |
+| Auth | Supabase Auth | Email + password, magic link, password reset |
+| AI (optional) | Anthropic Claude Haiku | Writes the weather report; called only from the server function |
+| Bot protection (optional) | Cloudflare Turnstile | Human check on the login/sign-up form |
+| iPhone | Safari "Add to Home Screen" | Makes it feel like a native app |
 
 ---
 
 ## Part 1: Set Up the Database (Supabase)
 
-Supabase is your backend — it stores all your mood, habit, sleep, and journal data securely in a Postgres database and handles login.
+### Step 1.1 — Create a Supabase account and project
 
-### Step 1.1 — Create a Supabase account
+1. Go to [supabase.com](https://supabase.com), click **Start your project** and sign up (GitHub is easiest).
+2. Click **New project** and give it a name (e.g. `varatrac`).
+3. Set a database password and **save it somewhere safe** (you rarely need it, but you can't recover it).
+4. Pick the region closest to you and click **Create new project**. It takes 1–2 minutes.
 
-1. Go to [supabase.com](https://supabase.com) and click **Start your project**
-2. Sign up with your GitHub account (easiest) or email
-3. Once in, click **New project**
+### Step 1.2 — Run the database schema
 
-### Step 1.2 — Create your project
+`supabase-schema.sql` is the **single source of truth** for the whole database: every table, the
+security rules, and the server functions. It's safe to run on a brand-new project, and it's also safe
+to re-run later on an existing one (every statement is "create if missing" or guarded).
 
-1. Give it a name: `mood-tracker` (or anything you like)
-2. Set a database password — **save this somewhere safe** (you won't need it often but don't lose it)
-3. Choose a region closest to you (e.g. `US East` if you're in Seattle)
-4. Click **Create new project** — takes about 1–2 minutes to spin up
+1. In your Supabase project, click **SQL Editor** in the left sidebar, then **New query**.
+2. Open `supabase-schema.sql` from the project folder, copy **all** of it, and paste it into the editor.
+3. Click **Run** (or press `Cmd+Enter`). You should see `Success. No rows returned`.
 
-### Step 1.3 — Run the database schema
+> **What this creates**
+> - `entries`: one row per person per day (moods, habits, sleep, journal, weather report)
+> - `user_moods`, `user_habits`, `user_settings`: each person's customised moods, habits and preferences
+> - `weather_generation_counts`: the server-side daily cap for AI reports
+> - **Row Level Security** on every table, so a signed-in user can only ever read or write their own rows
+> - Data limits (e.g. sleep 0–24 hours, journal length) enforced by the database itself
+> - Three server functions: `increment_weather_generation()` and `refund_weather_generation()` (the AI
+>   daily cap) and `delete_my_account()` (powers the Delete account button)
 
-This creates the table where your data lives.
+**Check it worked:** open **Table Editor** in the sidebar. You should see the five tables above.
 
-1. In your Supabase project, click **SQL Editor** in the left sidebar
-2. Click **New query**
-3. Open the file `supabase-schema.sql` from the project folder you downloaded
-4. Copy the entire contents and paste it into the SQL editor
-5. Click **Run** (or press `Cmd+Enter`)
-6. You should see: `Success. No rows returned`
+> **Changing the database later:** edit `supabase-schema.sql` and run it again. Don't hand-edit tables in
+> the dashboard without also updating this file, or the next person to set up a copy gets a different
+> database.
 
-> **What this creates:** A table called `entries` with one row per day per user. It also sets up Row Level Security (RLS) so your data can only ever be accessed by you, even though it's in a shared database.
+### Step 1.3 — Configure authentication
 
-### Step 1.4 — Configure authentication
+1. In the left sidebar, go to **Authentication**. Make sure the **Email** provider is enabled
+   (it is by default).
+2. **Confirm email:** decide whether new sign-ups must click a confirmation link before they can sign in.
+   - **On (recommended if other people will sign up).** The AI weather feature also requires a confirmed
+     email, so throwaway addresses can't spend your AI budget.
+   - **Off** is fine for a private app only you use.
+3. Go to **Authentication → URL Configuration**:
+   - **Site URL:** your future Vercel URL. A placeholder like `https://my-tracker.vercel.app` is fine for now.
+   - **Redirect URLs:** add the same URL, plus `http://localhost:5173` so you can test locally.
+4. *(Optional)* Under the password settings, you can raise the minimum password length. The app itself
+   requires at least 8 characters.
 
-1. In the left sidebar, go to **Authentication** → **Providers**
-2. Find **Email** — it should already be enabled. Make sure it is.
-3. Still in Authentication, go to **URL Configuration**
-4. In the **Site URL** field, enter your future Vercel URL — you can put a placeholder for now like `https://my-tracker.vercel.app` and update it after deployment
-5. Under **Redirect URLs**, add the same URL
+> **How sign-in works:** people sign in with email + password. They can also request a magic link or a
+> password-reset email. **On iPhone, use the password.** A magic link opens in Safari, which has separate
+> storage from the home-screen app, so it won't sign the home-screen app in.
 
-> **How login works in this app:** You enter your email, Supabase emails you a magic link. You click it, and you're in. No password ever. The link expires after 1 hour.
+### Step 1.4 — Get your API keys
 
-### Step 1.5 — Get your API keys
+1. Go to **Project Settings → API**.
+2. Copy the **Project URL**.
+3. Copy the **anon / public** key (it starts with `eyJ…`).
 
-1. In the left sidebar, go to **Project Settings** → **API**
-2. Find the section titled **Project URL** — copy that value
-3. Find **Project API keys** → **anon / public** — copy that key
+> ⚠️ **Never use the `service_role` / secret key in this project.** It bypasses all security rules. Only the
+> `anon` key belongs in the app.
 
-You'll need both of these in Part 3. Keep this browser tab open.
+Keep this browser tab open: you'll need both values twice (locally and in Vercel).
 
 ---
 
-## Part 2: Set Up the Project on Your Mac
+## Part 2: Run It on Your Computer
 
-### Step 2.1 — Set up the project folder
+### Step 2.1 — Get the code
 
-1. Open **Terminal** on your Mac
-2. Navigate to where you want the project to live:
-   ```bash
-   cd ~/Documents
-   ```
-3. Create a folder and move into it:
-   ```bash
-   mkdir mood-tracker && cd mood-tracker
-   ```
-4. Copy all the project files you downloaded into this folder. Your folder structure should look like:
-   ```
-   mood-tracker/
-   ├── src/
-   │   ├── App.jsx
-   │   └── main.jsx
-   ├── public/
-   │   └── manifest.json
-   ├── index.html
-   ├── package.json
-   ├── vite.config.js
-   ├── supabase-schema.sql
-   ├── .env.example
-   └── .gitignore
-   ```
+```bash
+cd ~/projects                      # or wherever you keep code
+git clone https://github.com/YOUR_USERNAME/mood-tracker.git
+cd mood-tracker
+```
+
+*(If you're starting from a downloaded folder instead of a clone, just `cd` into it.)*
 
 ### Step 2.2 — Create your environment file
 
-1. In the `mood-tracker` folder, duplicate `.env.example` and name the copy `.env.local`:
-   ```bash
-   cp .env.example .env.local
-   ```
-2. Open `.env.local` in any text editor (TextEdit works, or VS Code)
-3. Replace the placeholder values with your actual Supabase keys from Step 1.5:
-   ```
-   VITE_SUPABASE_URL=https://abcdefghij.supabase.co
-   VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
-   ```
-4. Save the file
+```bash
+cp .env.local.example .env.local
+```
 
-> **Important:** `.env.local` is listed in `.gitignore` and will never be uploaded to GitHub. Your keys stay private on your machine.
+Open `.env.local` in a text editor and fill in the values from Step 1.4:
 
-### Step 2.3 — Install dependencies and test locally
+```
+VITE_SUPABASE_URL=https://YOUR-PROJECT-REF.supabase.co
+VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIs...
+```
 
-In Terminal, from the `mood-tracker` folder:
+> `.env.local` is in `.gitignore` and is never uploaded. It's hidden in Finder: press `Cmd+Shift+.` to
+> show hidden files, or run `open -e .env.local`.
+>
+> The `VITE_` prefix is **required** for anything the browser needs. Vite silently drops variables without it.
+> After any change to `.env.local`, stop and restart `npm run dev`.
+
+### Step 2.3 — Install and run
 
 ```bash
 npm install
 npm run dev
 ```
 
-You should see something like:
-```
-  VITE v5.x.x  ready in 300ms
-  ➜  Local:   http://localhost:5173/
+Open `http://localhost:5173`. You should see the sign-in screen. Click **Sign Up**, create an account
+(confirm the email if you left that setting on), then log a mood. Refresh the page: it should still be there.
+
+### Step 2.4 — Run the checks
+
+```bash
+npm test             # the automated test suite
+npm run build        # a production build
+npm run health       # project health check (add -- --full to include the tests)
 ```
 
-Open `http://localhost:5173` in your browser. You should see the login screen. Enter your email, click the magic link that arrives in your inbox, and you're in. Test a few mood entries — they should save and persist on refresh.
+All three should pass before you deploy.
 
-When you're done testing, press `Ctrl+C` in Terminal to stop the local server.
+> **Testing the AI weather tier locally** is optional. The `/api/weather` function only runs under the
+> Vercel CLI: run `vercel dev` (it serves on port 3000, which `vite.config.js` proxies to) in a second
+> terminal, and put `ANTHROPIC_API_KEY=sk-ant-...` in your environment first. Most people skip this and
+> test the AI tier on a Vercel preview deploy instead.
 
 ---
 
 ## Part 3: Put the Code on GitHub
 
-Vercel deploys directly from GitHub. Every time you push an update to GitHub, Vercel automatically rebuilds and redeploys your app.
+Vercel deploys straight from GitHub: every push rebuilds and redeploys the app.
 
-### Step 3.1 — Create a GitHub repository
-
-1. Go to [github.com](https://github.com) and sign in
-2. Click the **+** button → **New repository**
-3. Name it `mood-tracker`
-4. Set it to **Private** (recommended — this is personal data)
-5. **Do not** check "Add a README" or "Add .gitignore" — the project already has these
-6. Click **Create repository**
-
-### Step 3.2 — Push your code to GitHub
-
-Back in Terminal, from your `mood-tracker` folder:
+1. On [github.com](https://github.com), click **+ → New repository**. Name it `mood-tracker`, set it to
+   **Private** (it's personal data), and **don't** add a README or `.gitignore`.
+2. In Terminal, from the project folder:
 
 ```bash
-# Initialize git
 git init
-
-# Stage all files
 git add .
-
-# Make your first commit
 git commit -m "Initial commit"
-
-# Connect to GitHub (replace YOUR_USERNAME with your GitHub username)
 git remote add origin https://github.com/YOUR_USERNAME/mood-tracker.git
-
-# Push to GitHub
 git branch -M main
 git push -u origin main
 ```
 
-Go back to your GitHub repo page and refresh — you should see all your files there.
+GitHub asks for a **personal access token**, not your password (create one at GitHub → Settings →
+Developer settings → Personal access tokens). Alternatively, run `gh auth login` if you use the GitHub CLI.
+
+Refresh the repo page: you should see your files. A GitHub Actions workflow (`.github/workflows/ci.yml`)
+now runs the tests, a build and a dependency audit on every push and pull request.
+
+> **Git email gotcha:** if Vercel later says "Deployment Blocked", your Git email must match your GitHub
+> account: `git config --global user.email "you@example.com"`.
 
 ---
 
 ## Part 4: Deploy to Vercel
 
-### Step 4.1 — Create a Vercel account
+### Step 4.1 — Import the project
 
-1. Go to [vercel.com](https://vercel.com) and click **Sign up**
-2. Sign up with GitHub (strongly recommended — it simplifies everything)
-3. Authorize Vercel to access your GitHub account
+1. At [vercel.com](https://vercel.com), sign up with GitHub, then **Add New → Project**.
+2. Import your `mood-tracker` repository. Vercel detects **Vite**; the defaults are right
+   (build `npm run build`, output `dist`).
 
-### Step 4.2 — Import your project
+### Step 4.2 — Add environment variables (before the first deploy)
 
-1. From the Vercel dashboard, click **Add New** → **Project**
-2. Find your `mood-tracker` repository in the list and click **Import**
-3. Vercel will auto-detect it as a Vite project — the settings should be correct:
-   - **Framework Preset:** Vite
-   - **Build Command:** `npm run build`
-   - **Output Directory:** `dist`
+Vercel never reads your `.env.local`, so everything must be added here
+(**Settings → Environment Variables**):
 
-### Step 4.3 — Add your environment variables
+| Name | Value | Environments | Notes |
+|---|---|---|---|
+| `VITE_SUPABASE_URL` | your Supabase project URL | Production, Preview, Development | Needed by the app **and** by `api/weather.js` |
+| `VITE_SUPABASE_ANON_KEY` | your `anon` key | Production, Preview, Development | Same |
+| `ANTHROPIC_API_KEY` | `sk-ant-...` | Production, Preview | *Optional* — AI weather reports. **No `VITE_` prefix**, or the key would be bundled into public JavaScript |
+| `VITE_TURNSTILE_SITE_KEY` | Cloudflare site key | Production, Preview | *Optional* — see Part 6 |
+| `WEATHER_MODEL` | a Claude model ID | any | *Optional* — overrides the default model |
 
-This is the critical step — without these, the app can't connect to Supabase.
+Click **Deploy**. It takes about a minute.
 
-1. In the project setup page, find the **Environment Variables** section
-2. Add the first variable:
-   - **Name:** `VITE_SUPABASE_URL`
-   - **Value:** your Supabase project URL from Step 1.5
-3. Click **Add** then add the second:
-   - **Name:** `VITE_SUPABASE_ANON_KEY`
-   - **Value:** your Supabase anon key from Step 1.5
-4. Click **Deploy**
+> **Without `ANTHROPIC_API_KEY`**, the rest of the app works normally. Only generating an AI report fails
+> (with "API key not configured").
+>
+> Variables that start with `VITE_` are baked into the app **at build time**. After adding or changing one,
+> you must **redeploy** (Deployments → ⋯ → Redeploy) for it to take effect.
 
-Vercel will take about 60 seconds to build and deploy. When it's done, you'll see a confetti animation and a live URL like `https://mood-tracker-abc123.vercel.app`.
+### Step 4.3 — Tell Supabase your real URL
 
-### Step 4.4 — Set a custom name (optional but nice)
+1. In Supabase: **Authentication → URL Configuration**.
+2. Set **Site URL** to your live Vercel URL (e.g. `https://my-tracker.vercel.app`) and make sure it's also
+   in **Redirect URLs**. Keep `http://localhost:5173` there for local testing.
 
-1. In your Vercel project, go to **Settings** → **Domains**
-2. You can change the auto-generated subdomain to something cleaner like `my-tracker` → `https://my-tracker.vercel.app`
+This makes sign-up confirmations, magic links and password-reset emails send people to the live app
+instead of localhost.
 
-### Step 4.5 — Update Supabase with your real URL
+### Step 4.4 — Pick a nicer address *(optional)*
 
-Now that you have a live URL, go back to Supabase:
+**Settings → Domains** lets you change the auto-generated subdomain.
 
-1. **Authentication** → **URL Configuration**
-2. Update **Site URL** to your real Vercel URL (e.g. `https://my-tracker.vercel.app`)
-3. Add the same URL to **Redirect URLs**
-4. Save changes
+### Step 4.5 — What gets deployed
 
-> This ensures the magic link in your email redirects back to the live app, not localhost.
-
----
-
-## Part 5: Add to iPhone Home Screen (PWA)
-
-This makes the app feel like a native iPhone app — full screen, its own icon, no Safari address bar.
-
-1. On your iPhone, open **Safari** (must be Safari, not Chrome)
-2. Navigate to your Vercel URL (e.g. `https://my-tracker.vercel.app`)
-3. Log in with your email magic link
-4. Tap the **Share** button (the square with an arrow pointing up, at the bottom of Safari)
-5. Scroll down and tap **Add to Home Screen**
-6. Name it something like `My Tracker` and tap **Add**
-
-The app icon now appears on your home screen. Tap it and it opens full-screen with no browser chrome — just like a native app.
+- `vercel.json` adds security headers to every page: no framing, no content-type sniffing, a strict
+  referrer policy, HSTS, and a **Content-Security-Policy in report-only mode**. Report-only means it logs
+  violations to the browser console but blocks nothing yet. After a few days on the live site, open the
+  browser console, check for "Content Security Policy" warnings, fix or allow anything legitimate, and
+  then change the header name `Content-Security-Policy-Report-Only` to `Content-Security-Policy` to
+  enforce it.
+- The raw per-deployment URLs (`mood-tracker-abc123-….vercel.app`) may sit behind Vercel's own login
+  wall ("Deployment Protection"). Your production domain is the public one.
 
 ---
 
-## Part 6: How to Update the App
+## Part 5: Add to iPhone Home Screen
 
-Whenever you want to change something in the code:
+1. On your iPhone, open **Safari** (it must be Safari; Chrome on iOS can't add home-screen apps).
+2. Go to your Vercel URL and **sign in with your password**, not a magic link (see the note in Step 1.3).
+3. Tap **Share** (the square with an arrow) → **Add to Home Screen** → name it → **Add**.
 
-1. Edit the files on your Mac (e.g. open `src/App.jsx` in VS Code)
-2. Test locally with `npm run dev`
-3. When happy, push to GitHub:
-   ```bash
-   git add .
-   git commit -m "Describe what you changed"
-   git push
-   ```
-4. Vercel automatically detects the push and redeploys within ~60 seconds
+The app now opens full-screen with its own icon. When you push an update, close and reopen it to get the
+latest version.
 
-Your live URL stays the same. On iPhone, just close and reopen the app — it'll have the latest version.
+---
+
+## Part 6: Optional Extras
+
+### 6a — AI weather reports
+
+Already working if you added `ANTHROPIC_API_KEY` in Step 4.2. How the limits work:
+
+- **Each person gets 2 reports per day.** This is enforced in the database, not in the browser, so it
+  can't be bypassed by calling the API directly. The count resets at midnight **UTC**
+  (that's the evening in US time zones).
+- **A global cap of 300 reports per day across all users** protects your Anthropic bill from many
+  throwaway accounts. To change it, edit `v_global_max` in `increment_weather_generation()` in
+  `supabase-schema.sql` and re-run the file.
+- A failed generation (timeout, Anthropic error) is **refunded**; it doesn't use up one of the 2.
+- People must have a **confirmed email** to generate a report.
+
+### 6b — Bot protection on sign-up (Cloudflare Turnstile)
+
+Anyone with your URL can create an account. Turnstile adds a free, mostly invisible "are you human" check
+to the sign-in/sign-up/reset forms. **Do the steps in this order**: enabling the Supabase side before the
+site key is live would lock everyone out of signing in.
+
+1. **Create the widget.** Cloudflare dashboard → **Turnstile → Add widget**. Add your Vercel domain (and
+   `localhost` if you want it locally). You'll get a **site key** (public) and a **secret key** (private).
+2. **Ship the site key first.** Add `VITE_TURNSTILE_SITE_KEY` in Vercel (Step 4.2) and **redeploy**. The
+   login form now shows the check. Supabase isn't enforcing it yet, so nothing can break. Confirm you can
+   still sign in.
+3. **Then enforce it in Supabase.** **Authentication → Attack Protection → CAPTCHA protection**: turn it
+   on, choose **Turnstile**, and paste the **secret key**. (Menu names move around occasionally; look for
+   "CAPTCHA".)
+
+To turn it off again, disable it in Supabase first, then remove the Vercel variable.
+
+### 6c — Account panel: export and delete
+
+Every signed-in user has an **Account** button next to **Sign out**:
+- **Export** downloads everything as JSON (the complete backup) or CSV (one row per day, for spreadsheets).
+- **Delete account** permanently removes the login and every mood, habit, sleep, journal and weather
+  entry. The user must type `DELETE` to confirm. It can't be undone.
+
+Delete relies on `delete_my_account()` from `supabase-schema.sql`. If that function hasn't been created
+(see Step 1.2), the button shows "Couldn't delete your account. Nothing was removed."
+
+---
+
+## Part 7: Day-to-Day Workflow
+
+```bash
+# edit code, then:
+npm test && npm run build          # must both pass
+git add -A
+git commit -m "Describe what changed"
+git push                           # Vercel redeploys in about a minute
+```
+
+**Safer for bigger changes:** push to a branch and open a pull request instead of pushing straight to
+`main`. Vercel builds a **preview deployment** for the branch, and the GitHub Actions checks run on the PR,
+so you can test before it goes live.
+
+**Database changes:** edit `supabase-schema.sql`, run it in the Supabase SQL Editor *before* pushing code
+that depends on it (new code calling a function that doesn't exist yet is the usual way to break production).
+
+### Optional: command-line access to both services
+
+Handy for checking things without clicking through dashboards.
+
+```bash
+# Supabase CLI
+supabase login
+supabase link --project-ref YOUR-PROJECT-REF
+supabase db query --linked "select count(*) from entries"      # read-only check
+
+# Vercel CLI
+vercel login
+vercel link                                                    # pick the project
+vercel env ls                                                  # list env var NAMES (values stay hidden)
+vercel ls --prod                                               # recent production deployments
+```
+
+Both `supabase/.temp` and `.vercel` are git-ignored. Don't run write commands against production
+(`supabase db push`, `vercel --prod`) without thinking: this is your real data.
 
 ---
 
 ## Troubleshooting
 
-**"Invalid API key" error on login**
-→ Check that your `.env.local` values exactly match what's in Supabase Settings → API. No trailing spaces.
+**"Invalid API key" on sign-in**
+→ The `.env.local` (or Vercel) values must exactly match Supabase → Settings → API. No spaces or quotes,
+and the key must be the `anon` key. If you see "Forbidden use of secret API key", you pasted the secret key.
 
-**Magic link redirects to localhost instead of the live site**
-→ Go to Supabase Authentication → URL Configuration and make sure Site URL is your Vercel URL, not localhost.
+**The app works locally but not on Vercel / blank data**
+→ Check **Settings → Environment Variables**, then **redeploy**. `VITE_` variables only take effect on a
+new build.
 
-**App works locally but not on Vercel**
-→ Double-check the environment variables in Vercel (Settings → Environment Variables). They need to be there — Vercel doesn't read your local `.env.local`.
+**Magic link / confirmation / reset email sends me to localhost**
+→ Supabase **Authentication → URL Configuration → Site URL** must be your live URL, with `https://`.
 
-**"Failed to fetch" or blank data after login**
-→ Check Supabase SQL Editor — make sure the schema ran successfully and the `entries` table exists. You can verify under Table Editor in the sidebar.
+**Sign-up says "check your email" but nothing arrives**
+→ Check spam. Supabase's built-in email is rate-limited for new projects; for real use, add your own SMTP
+provider under Authentication → Emails.
 
-**iPhone home screen app looks like a website**
-→ Make sure you added it from Safari, not Chrome. Chrome doesn't support the "Add to Home Screen" PWA feature on iOS.
+**Generating a weather report says…**
+- *"Missing Authorization header" / "Invalid or expired session"* → sign out and back in.
+- *"Please confirm your email address…"* (403) → the account hasn't clicked its confirmation link.
+- *"You've reached today's limit of 2 reports"* (429) → expected. It resets at midnight UTC.
+- *"Reports are paused for today"* (503) → the global daily cap was hit (Part 6a).
+- *"The forecast service is unavailable"* (502) → Anthropic had a problem; your attempt was refunded. Try again.
+- *"API key not configured"* → `ANTHROPIC_API_KEY` isn't set in Vercel for that environment (Production
+  and Preview need it). Redeploy after adding it.
+- Check the function logs: `vercel logs`, or Vercel dashboard → your deployment → Logs.
+
+**"Couldn't load the human-check"**
+→ An ad/tracker blocker or network filter is blocking `challenges.cloudflare.com`, or the Turnstile
+widget's domain list doesn't include your site. Check the widget settings in Cloudflare.
+
+**I enabled Turnstile in Supabase and now no one can sign in**
+→ The site key isn't in the deployed build. Add `VITE_TURNSTILE_SITE_KEY` in Vercel and redeploy, or turn
+CAPTCHA off in Supabase until you have.
+
+**"Couldn't save that change" red message appears**
+→ The save to Supabase failed (usually a network blip). The change was undone on screen so the app never
+claims something is saved when it isn't. Try again. If it keeps happening, check the browser console and
+the Supabase **Logs**.
+
+**Schema errors when running `supabase-schema.sql`**
+→ Re-running is safe. If a statement fails, read the error: it names the object. A common cause is an
+older database whose column differs from the file; compare with
+`select column_name, data_type from information_schema.columns where table_name = 'entries'`.
+
+**iPhone home-screen app looks like a website, or keeps asking me to sign in**
+→ It must be added from Safari, and you must sign in **inside the home-screen app** with your password.
 
 ---
 
 ## Security Notes
 
-- Your data is protected by **Row Level Security** — even Supabase's own team can't read your entries
-- The anon key in the code is safe to be in the client — it can only do what RLS policies allow (i.e., only access your own data when logged in)
-- Your `.env.local` file is never uploaded to GitHub thanks to `.gitignore`
-- The GitHub repo is private, so your source code isn't public
+- **Row Level Security is the protection.** Every table only returns rows where `user_id` equals the
+  signed-in user, so one person can't read another's entries even though they share a database.
+- **The `anon` key is meant to be public**; it can do only what the security rules allow. The `service_role`
+  key must never be in this project, in Vercel, or in the browser.
+- **`ANTHROPIC_API_KEY` is server-only** (no `VITE_` prefix) and is used only by `api/weather.js`, which
+  checks the caller's login, validates the input, and enforces the daily limits in the database.
+- **Data limits live in the database** (e.g. sleep 0–24 h, 50,000-character journal), so they hold even if
+  someone bypasses the app.
+- **Sign-up abuse:** the optional Turnstile check, the confirmed-email requirement and the global AI cap
+  work together; no single one is airtight.
+- **People control their data:** export and permanent deletion are built in (Part 6c).
+- **`.env.local` is never committed**, and the GitHub repo should stay **private**.
 
 ---
 
-*That's it! Once set up, this is a zero-maintenance app. Vercel and Supabase both have generous free tiers that are more than sufficient for personal use.*
+*Once set up, this is close to zero-maintenance. Vercel and Supabase's free tiers comfortably cover a
+small group of people.*
