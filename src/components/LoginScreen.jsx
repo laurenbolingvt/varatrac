@@ -114,6 +114,9 @@ export default function LoginScreen() {
   };
 
   const submit = mode === "password" ? handlePassword : mode === "signup" ? handleSignUp : handleMagicLink;
+  // A real <form> lets password managers / iOS Keychain recognise the fields,
+  // and makes Enter submit natively. Guarded by submitDisabled like the button.
+  function onFormSubmit(e) { e.preventDefault(); if (!submitDisabled) submit(); }
   const submitDisabled =
     loading || !email.trim() || (captchaRequired && !captchaToken) ||
     (mode === "password" && !password.trim()) ||
@@ -190,13 +193,16 @@ export default function LoginScreen() {
             ))}
           </div>
 
+          <form onSubmit={onFormSubmit} noValidate>
+
           {/* Email */}
           <input
             type="email"
+            name="email"
+            autoComplete={mode === "magic" ? "email" : "username"}
             placeholder="your@email.com"
             value={email}
             onChange={e => setEmail(e.target.value)}
-            onKeyDown={e => e.key === "Enter" && mode !== "signup" && submit()}
             style={inputStyle}
           />
 
@@ -204,10 +210,11 @@ export default function LoginScreen() {
           {(mode === "password" || mode === "signup") && (
             <input
               type="password"
+              name="password"
+              autoComplete={mode === "signup" ? "new-password" : "current-password"}
               placeholder={mode === "signup" ? "choose a password (min. 8 characters)" : "password"}
               value={password}
               onChange={e => setPassword(e.target.value)}
-              onKeyDown={e => e.key === "Enter" && mode === "password" && handlePassword()}
               style={inputStyle}
             />
           )}
@@ -216,10 +223,11 @@ export default function LoginScreen() {
           {mode === "signup" && (
             <input
               type="password"
+              name="confirm-password"
+              autoComplete="new-password"
               placeholder="confirm password"
               value={confirmPassword}
               onChange={e => setConfirmPassword(e.target.value)}
-              onKeyDown={e => e.key === "Enter" && handleSignUp()}
               style={inputStyle}
             />
           )}
@@ -228,6 +236,7 @@ export default function LoginScreen() {
           {mode === "password" && (
             <div style={{ textAlign: "right", marginBottom: "10px" }}>
               <button
+                type="button"
                 onClick={handleForgotPassword}
                 style={{ border: "none", background: "transparent", color: "var(--vt-text-tertiary)", fontSize: "12px", cursor: "pointer", textDecoration: "underline", padding: 0 }}
               >
@@ -245,7 +254,7 @@ export default function LoginScreen() {
 
           {/* Submit */}
           <button
-            onClick={submit}
+            type="submit"
             disabled={submitDisabled}
             style={{
               width: "100%", padding: "14px", borderRadius: "14px", border: "none",
@@ -258,6 +267,8 @@ export default function LoginScreen() {
           >
             {submitLabel}
           </button>
+
+          </form>
 
           <p style={{ color: "var(--vt-text-tertiary)", fontSize: "11px", textAlign: "center", marginTop: "16px" }}>
             {mode === "password"
