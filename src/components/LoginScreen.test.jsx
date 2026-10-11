@@ -47,3 +47,48 @@ describe("LoginScreen human check", () => {
     delete window.turnstile;
   });
 });
+
+describe("LoginScreen form", () => {
+  it("puts the fields in a real form with password-manager autocomplete hints", async () => {
+    await mountWithSiteKey("");
+    const email = screen.getByPlaceholderText("your@email.com");
+    expect(email.closest("form")).not.toBeNull();
+    expect(email.getAttribute("autocomplete")).toBe("username");
+    expect(screen.getByPlaceholderText("password").getAttribute("autocomplete")).toBe("current-password");
+
+    fireEvent.click(screen.getByText("Sign Up"));
+    expect(screen.getByPlaceholderText(/choose a password/).getAttribute("autocomplete")).toBe("new-password");
+    expect(screen.getByPlaceholderText("confirm password").getAttribute("autocomplete")).toBe("new-password");
+
+    fireEvent.click(screen.getByText("Magic Link"));
+    expect(screen.getByPlaceholderText("your@email.com").getAttribute("autocomplete")).toBe("email");
+  });
+
+  it("submitting the form (Enter) signs in", async () => {
+    await mountWithSiteKey("");
+    fireEvent.change(screen.getByPlaceholderText("your@email.com"), { target: { value: "a@b.co" } });
+    fireEvent.change(screen.getByPlaceholderText("password"), { target: { value: "hunter22" } });
+    fireEvent.submit(screen.getByPlaceholderText("password").closest("form"));
+    await waitFor(() => expect(auth.signInWithPassword).toHaveBeenCalledTimes(1));
+  });
+
+  it("'Forgot password?' sends a reset email without submitting the sign-in form", async () => {
+    await mountWithSiteKey("");
+    fireEvent.change(screen.getByPlaceholderText("your@email.com"), { target: { value: "a@b.co" } });
+    fireEvent.change(screen.getByPlaceholderText("password"), { target: { value: "hunter22" } });
+    fireEvent.click(screen.getByText("Forgot password?"));
+    await waitFor(() => expect(auth.resetPasswordForEmail).toHaveBeenCalled());
+    expect(auth.signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("does not sign in on submit while the button is disabled (captcha pending)", async () => {
+    window.turnstile = { render: vi.fn(), remove: vi.fn() };
+    await mountWithSiteKey("test-site-key");
+    fireEvent.change(screen.getByPlaceholderText("your@email.com"), { target: { value: "a@b.co" } });
+    fireEvent.change(screen.getByPlaceholderText("password"), { target: { value: "hunter22" } });
+    fireEvent.submit(screen.getByPlaceholderText("password").closest("form"));
+    await new Promise(r => setTimeout(r, 20));
+    expect(auth.signInWithPassword).not.toHaveBeenCalled();
+    delete window.turnstile;
+  });
+});

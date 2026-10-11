@@ -37,6 +37,8 @@ export default function ResetPasswordScreen({ onDone }) {
   };
 
   const disabled = loading || !password.trim() || !confirmPassword.trim();
+  // A real <form> lets iOS Keychain / password managers offer to save the new password.
+  function onFormSubmit(e) { e.preventDefault(); if (!disabled) handleSubmit(); }
 
   return (
     <div style={{
@@ -53,21 +55,23 @@ export default function ResetPasswordScreen({ onDone }) {
         Choose a new password for your account.
       </p>
 
-      <div style={{ width: "100%", maxWidth: "320px" }}>
+      <form onSubmit={onFormSubmit} noValidate style={{ width: "100%", maxWidth: "320px" }}>
         <input
           type="password"
+          name="new-password"
+          autoComplete="new-password"
           placeholder="new password"
           value={password}
           onChange={e => setPassword(e.target.value)}
-          onKeyDown={e => e.key === "Enter" && handleSubmit()}
           style={inputStyle}
         />
         <input
           type="password"
+          name="confirm-password"
+          autoComplete="new-password"
           placeholder="confirm new password"
           value={confirmPassword}
           onChange={e => setConfirmPassword(e.target.value)}
-          onKeyDown={e => e.key === "Enter" && handleSubmit()}
           style={inputStyle}
         />
 
@@ -76,7 +80,7 @@ export default function ResetPasswordScreen({ onDone }) {
         )}
 
         <button
-          onClick={handleSubmit}
+          type="submit"
           disabled={disabled}
           style={{
             width: "100%", padding: "14px", borderRadius: "14px", border: "none",
@@ -89,7 +93,7 @@ export default function ResetPasswordScreen({ onDone }) {
         >
           {loading ? "Saving…" : "Save new password"}
         </button>
-      </div>
+      </form>
     </div>
   );
 }
