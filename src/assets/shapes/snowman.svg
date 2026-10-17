@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="snowman" role="img" aria-label="Snowman">
+<title>Snowman</title>
+<g id="fills" fill="#FFFFFF" stroke="#2C2C2C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <g id="extras">
+    <path id="arm-left" d="M44 53 L22 43 M28 46 L26 38" fill="none"></path>
+    <path id="arm-right" d="M76 53 L98 43 M92 46 L94 38" fill="none"></path>
+  </g>
+  <g id="zone-3">
+    <path id="zone-3-body-bottom" d="M38 85 A22 22 0 1 1 82 85 A22 22 0 1 1 38 85 Z"></path>
+  </g>
+  <g id="zone-1">
+    <path id="zone-1-body-middle" d="M41 53 A19 19 0 1 1 79 53 A19 19 0 1 1 41 53 Z"></path>
+  </g>
+  <g id="zone-2">
+    <path id="zone-2-head" d="M45 24 A15 15 0 1 1 75 24 A15 15 0 1 1 45 24 Z"></path>
+  </g>
+</g>
+<g id="details" fill="none" stroke="#2C2C2C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path id="eye-left" d="M52.2 19 A1.8 1.8 0 1 1 55.8 19 A1.8 1.8 0 1 1 52.2 19 Z" fill="#2C2C2C"></path>
+    <path id="eye-right" d="M64.2 19 A1.8 1.8 0 1 1 67.8 19 A1.8 1.8 0 1 1 64.2 19 Z" fill="#2C2C2C"></path>
+    <path id="nose" d="M60 24 L71 26 L60 28 Z"></path>
+    <path id="mouth" d="M53 32 Q60 36 67 32"></path>
+    <path id="button-1" d="M60 47 L60 47.1"></path>
+    <path id="button-2" d="M60 57 L60 57.1"></path>
+    <path id="button-3" d="M60 80 L60 80.1"></path>
+    <path id="button-4" d="M60 90 L60 90.1"></path>
+</g>
+</svg>

@@ -47,6 +47,10 @@
   --vt-journal-margin:  #B07A8A;
   --vt-journal-text:    #2A2825;
 
+  /* Stickers (Guide 08b) — stroke is black in both modes by design */
+  --vt-sticker-ink:    #000000;
+  --vt-sticker-paper:  #FFFFFF;
+
   /* Border radius scale */
   --vt-radius-sm: 8px;
   --vt-radius-md: 12px;
@@ -93,5 +97,8 @@
     --vt-journal-rule:    #2E3A5C;
     --vt-journal-margin:  #B07A8A;
     --vt-journal-text:    #E8EAF0;
+
+    /* Stickers: paper (uncoloured fill) must not glow white in dark mode */
+    --vt-sticker-paper:   #3A4A60;
   }
 }

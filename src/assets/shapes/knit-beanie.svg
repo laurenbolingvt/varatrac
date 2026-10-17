@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="knit-beanie" role="img" aria-label="Knit Beanie">
+<title>Knit Beanie</title>
+<g id="fills" fill="#FFFFFF" stroke="#2C2C2C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <g id="zone-1">
+    <path id="zone-1-brim" d="M22 72 L98 72 L98 89 Q98 94 93 94 L27 94 Q22 94 22 89 Z"></path>
+  </g>
+  <g id="zone-2">
+    <path id="zone-2-panel-left" d="M60 72 L60 28 C40 28 22 46 22 72 Z"></path>
+  </g>
+  <g id="zone-3">
+    <path id="zone-3-panel-right" d="M60 28 C80 28 98 46 98 72 L60 72 Z"></path>
+  </g>
+  <g id="extras">
+    <path id="pom" d="M48 20 A12 12 0 1 1 72 20 A12 12 0 1 1 48 20 Z"></path>
+  </g>
+</g>
+<g id="details" fill="none" stroke="#2C2C2C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path id="rib-1" d="M36 78 L36 88"></path>
+    <path id="rib-2" d="M48 78 L48 88"></path>
+    <path id="rib-3" d="M60 78 L60 88"></path>
+    <path id="rib-4" d="M72 78 L72 88"></path>
+    <path id="rib-5" d="M84 78 L84 88"></path>
+    <path id="knit-left-1" d="M48 42 L48 64"></path>
+    <path id="knit-left-2" d="M35 54 L35 64"></path>
+    <path id="knit-right-1" d="M72 42 L72 64"></path>
+    <path id="knit-right-2" d="M85 54 L85 64"></path>
+</g>
+</svg>

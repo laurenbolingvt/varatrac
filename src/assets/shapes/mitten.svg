@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="mitten" role="img" aria-label="Mitten">
+<title>Mitten</title>
+<g id="fills" fill="#FFFFFF" stroke="#2C2C2C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <g id="zone-1" stroke="none">
+    <path id="zone-1-cuff" d="M43 82 L89 82 L89 102 Q89 106 85 106 L47 106 Q43 106 43 102 Z"></path>
+  </g>
+  <g id="zone-2" stroke="none">
+    <path id="zone-2-upper" d="M43 42 L43 34 C43 20 53 14 66 14 C79 14 89 20 89 34 L89 42 Q66 50 43 42 Z"></path>
+  </g>
+  <g id="zone-3" stroke="none">
+    <path id="zone-3-lower-thumb" d="M43 42 Q66 50 89 42 L89 82 L43 82 L43 72 C35 72 27 62 31 52 C33 47 39 49 43 56 Z"></path>
+  </g>
+  <g id="extras">
+    <path id="cuff-line" d="M43 82 L89 82" fill="none"></path>
+    <path id="outline" d="M43 56 L43 34 C43 20 53 14 66 14 C79 14 89 20 89 34 L89 102 Q89 106 85 106 L47 106 Q43 106 43 102 L43 72 C35 72 27 62 31 52 C33 47 39 49 43 56 Z" fill="none"></path>
+  </g>
+</g>
+<g id="details" fill="none" stroke="#2C2C2C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path id="cuff-rib-1" d="M52 88 L52 100"></path>
+    <path id="cuff-rib-2" d="M61 88 L61 100"></path>
+    <path id="cuff-rib-3" d="M70 88 L70 100"></path>
+    <path id="cuff-rib-4" d="M79 88 L79 100"></path>
+    <path id="shine" d="M53 34 C54 28 58 24 63 22"></path>
+    <path id="chevron-1" d="M57 56 L66 65 L75 56"></path>
+    <path id="chevron-2" d="M57 66 L66 75 L75 66"></path>
+</g>
+</svg>

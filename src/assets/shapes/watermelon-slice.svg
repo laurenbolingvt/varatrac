@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="watermelon-slice" role="img" aria-label="Watermelon Slice">
+<title>Watermelon Slice</title>
+<g id="fills" fill="#FFFFFF" stroke="#2C2C2C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <g id="zone-1" stroke="none">
+    <path id="zone-1-wedge-center" d="M60 35 L35 78.3 A50 50 0 0 0 85 78.3 Z"></path>
+  </g>
+  <g id="zone-2" stroke="none">
+    <path id="zone-2-wedge-left" d="M60 35 L10 35 A50 50 0 0 0 35 78.3 Z"></path>
+  </g>
+  <g id="zone-3" stroke="none">
+    <path id="zone-3-wedge-right" d="M60 35 L85 78.3 A50 50 0 0 0 110 35 Z"></path>
+  </g>
+  <g id="extras">
+    <path id="outline" d="M10 35 L110 35 A50 50 0 0 1 10 35 Z" fill="none"></path>
+  </g>
+</g>
+<g id="details" fill="none" stroke="#2C2C2C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path id="rind-left" d="M19.4 40.7 A41 41 0 0 0 33.6 66.4"></path>
+    <path id="rind-center" d="M42.7 72.2 A41 41 0 0 0 77.3 72.2"></path>
+    <path id="rind-right" d="M86.4 66.4 A41 41 0 0 0 100.6 40.7"></path>
+    <path id="seed-left-1" d="M30 42.5 C33 45 32.5 49 30 49.5 C27.5 49 27 45 30 42.5 Z" fill="#2C2C2C"></path>
+    <path id="seed-left-2" d="M42 51.5 C45 54 44.5 58 42 58.5 C39.5 58 39 54 42 51.5 Z" fill="#2C2C2C"></path>
+    <path id="seed-center-1" d="M60 46.5 C63 49 62.5 53 60 53.5 C57.5 53 57 49 60 46.5 Z" fill="#2C2C2C"></path>
+    <path id="seed-center-2" d="M50 58.5 C53 61 52.5 65 50 65.5 C47.5 65 47 61 50 58.5 Z" fill="#2C2C2C"></path>
+    <path id="seed-center-3" d="M70 58.5 C73 61 72.5 65 70 65.5 C67.5 65 67 61 70 58.5 Z" fill="#2C2C2C"></path>
+    <path id="seed-right-1" d="M90 42.5 C93 45 92.5 49 90 49.5 C87.5 49 87 45 90 42.5 Z" fill="#2C2C2C"></path>
+    <path id="seed-right-2" d="M78 51.5 C81 54 80.5 58 78 58.5 C75.5 58 75 54 78 51.5 Z" fill="#2C2C2C"></path>
+</g>
+</svg>

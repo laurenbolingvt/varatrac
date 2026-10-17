@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="pumpkin" role="img" aria-label="Pumpkin"><title>Pumpkin</title>
+<g id="fills" fill="#FFFFFF" stroke="#2C2C2C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<g id="zone-1">
+<path id="zone-1-lobe-left" d="M58 41C36 36 12 52 12 72C12 91 34 103 58 100Z"></path>
+</g>
+<g id="zone-3">
+<path id="zone-3-lobe-right" d="M62 41C84 36 108 52 108 72C108 91 86 103 62 100Z"></path>
+</g>
+<g id="zone-2">
+<path id="zone-2-lobe-center" d="M60 38C47 38 41 56 41 72C41 89 49 101 60 101C71 101 79 89 79 72C79 56 73 38 60 38Z"></path>
+</g>
+<g id="extras">
+<path id="stem" d="M55 40C55 32 56 26 58 19C61 17 66 18 67 20C65 27 65 33 65 40Z"></path>
+</g>
+</g>
+<g id="details" fill="none" stroke="#2C2C2C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path id="rib-left" d="M30 52C24 62 24 80 32 92"></path>
+<path id="rib-right" d="M90 52C96 62 96 80 88 92"></path>
+<path id="rib-center-left" d="M52 52C49 66 49 82 54 94"></path>
+<path id="rib-center-right" d="M68 52C71 66 71 82 66 94"></path>
+<path id="tendril" d="M66 24C76 17 85 22 81 28C78 32 72 29 76 25"></path>
+</g>
+</svg>

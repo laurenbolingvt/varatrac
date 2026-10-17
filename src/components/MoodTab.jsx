@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { SHAPES, resolveMoodColor } from "./shapes/index.jsx";
+import { SHAPES, CLASSIC_KEYS, STICKER_KEYS, shapeLabel, resolveMoodColor } from "./shapes/index.jsx";
 
 // ── Animation keyframes ───────────────────────────────────────────────────────
 const ANIM = `
@@ -68,6 +68,8 @@ function StackedCell({ moods, userMoods, isToday, isFuture, isPastEmpty, accent,
 function IllustratedCell({ day, moods, userMoods, Shape, month, isToday, isFuture, isPastEmpty, onClick, onDoubleClick }) {
   const primaryMood = userMoods.find(m => m.mood_id === moods[0]);
   const isFilled = moods.length > 0;
+  // Stickers colour one zone per mood; classic shapes ignore this and use fillColor.
+  const moodColors = moods.map(id => userMoods.find(m => m.mood_id === id)?.color).filter(Boolean);
 
   return (
     <div
@@ -89,8 +91,9 @@ function IllustratedCell({ day, moods, userMoods, Shape, month, isToday, isFutur
           <Shape
             filled={isFilled}
             fillColor={primaryMood?.color || month.accent}
+            fillColors={moodColors}
             accent={month.accent}
-            size={40}
+            size={Shape.defaultSize ?? 40}
           />
         </div>
       </div>
@@ -111,10 +114,45 @@ function IllustratedCell({ day, moods, userMoods, Shape, month, isToday, isFutur
   );
 }
 
+// ── ShapeSection ──────────────────────────────────────────────────────────────
+function ShapeSection({ title, keys, pending, setPending, accent, extra }) {
+  return (
+    <>
+      <div style={{ fontSize: "10px", letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--vt-text-tertiary)", margin: "14px 0 6px" }}>
+        {title}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "8px" }}>
+        {keys.map(key => {
+          const S = SHAPES[key];
+          const sel = pending === key;
+          return (
+            <button
+              key={key}
+              onClick={() => setPending(key)}
+              style={{
+                display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+                padding: "10px 4px 8px", borderRadius: "12px",
+                border: `2px solid ${sel ? "#C8A96E" : "transparent"}`,
+                background: sel ? "rgba(200,169,110,0.13)" : "var(--vt-bg-secondary)",
+                cursor: "pointer", gap: "5px",
+              }}
+            >
+              <S filled={false} accent={accent} size={32} />
+              <span style={{ fontSize: "9px", color: "var(--vt-text-tertiary)", textTransform: "capitalize", letterSpacing: "0.04em" }}>
+                {shapeLabel(key)}
+              </span>
+            </button>
+          );
+        })}
+        {extra}
+      </div>
+    </>
+  );
+}
+
 // ── ShapePickerSheet ──────────────────────────────────────────────────────────
 function ShapePickerSheet({ month, currentShape, onDone, onClose }) {
   const [pending, setPending] = useState(currentShape);
-  const shapeKeys = Object.keys(SHAPES);
 
   return (
     <div
@@ -131,6 +169,7 @@ function ShapePickerSheet({ month, currentShape, onDone, onClose }) {
           background: "var(--vt-bg-primary)",
           borderRadius: "20px 20px 0 0",
           padding: "20px 16px 36px",
+          maxHeight: "88vh", overflowY: "auto",
           animation: "slideUp 0.28s cubic-bezier(0.34,1.56,0.64,1)",
         }}
         onClick={e => e.stopPropagation()}
@@ -152,49 +191,30 @@ function ShapePickerSheet({ month, currentShape, onDone, onClose }) {
           </button>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "8px" }}>
-          {shapeKeys.map(key => {
-            const S = SHAPES[key];
-            const sel = pending === key;
-            return (
-              <button
-                key={key}
-                onClick={() => setPending(key)}
-                style={{
-                  display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-                  padding: "10px 4px 8px", borderRadius: "12px",
-                  border: `2px solid ${sel ? "#C8A96E" : "transparent"}`,
-                  background: sel ? "rgba(200,169,110,0.13)" : "var(--vt-bg-secondary)",
-                  cursor: "pointer", gap: "5px",
-                }}
-              >
-                <S filled={false} accent={month.accent} size={32} />
-                <span style={{ fontSize: "9px", color: "var(--vt-text-tertiary)", textTransform: "capitalize", letterSpacing: "0.04em" }}>
-                  {key === "gingerbread" ? "ginger" : key === "mapleleaf" ? "maple" : key === "icecream" ? "ice cream" : key}
-                </span>
-              </button>
-            );
-          })}
-
-          {/* Stacked Grid tile — always last */}
-          <button
-            onClick={() => setPending("stacked")}
-            style={{
-              display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-              padding: "10px 4px 8px", borderRadius: "12px",
-              border: `2px solid ${pending === "stacked" ? "#C8A96E" : "transparent"}`,
-              background: pending === "stacked" ? "rgba(200,169,110,0.13)" : "var(--vt-bg-secondary)",
-              cursor: "pointer", gap: "5px",
-            }}
-          >
-            <div style={{ width: "32px", height: "32px", borderRadius: "6px", overflow: "hidden", display: "flex", flexDirection: "column" }}>
-              <div style={{ flex: 1, background: "#B07A8A" }} />
-              <div style={{ flex: 1, background: "#7AAA8A" }} />
-              <div style={{ flex: 1, background: "#5E8EB5" }} />
-            </div>
-            <span style={{ fontSize: "9px", color: "var(--vt-text-tertiary)", letterSpacing: "0.04em" }}>grid</span>
-          </button>
-        </div>
+        <ShapeSection title="Classic" keys={CLASSIC_KEYS} pending={pending} setPending={setPending} accent={month.accent} />
+        <ShapeSection
+          title="Stickers" keys={STICKER_KEYS} pending={pending} setPending={setPending} accent={month.accent}
+          extra={
+            /* Stacked Grid tile — always last */
+            <button
+              onClick={() => setPending("stacked")}
+              style={{
+                display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+                padding: "10px 4px 8px", borderRadius: "12px",
+                border: `2px solid ${pending === "stacked" ? "#C8A96E" : "transparent"}`,
+                background: pending === "stacked" ? "rgba(200,169,110,0.13)" : "var(--vt-bg-secondary)",
+                cursor: "pointer", gap: "5px",
+              }}
+            >
+              <div style={{ width: "32px", height: "32px", borderRadius: "6px", overflow: "hidden", display: "flex", flexDirection: "column" }}>
+                <div style={{ flex: 1, background: "#B07A8A" }} />
+                <div style={{ flex: 1, background: "#7AAA8A" }} />
+                <div style={{ flex: 1, background: "#5E8EB5" }} />
+              </div>
+              <span style={{ fontSize: "9px", color: "var(--vt-text-tertiary)", letterSpacing: "0.04em" }}>grid</span>
+            </button>
+          }
+        />
       </div>
     </div>
   );

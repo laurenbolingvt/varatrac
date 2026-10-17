@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="christmas-ornament" role="img" aria-label="Christmas Ornament">
+<title>Christmas Ornament</title>
+<g id="fills" fill="#FFFFFF" stroke="#2C2C2C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <g id="zone-1">
+    <path id="zone-1-center" d="M47 34.43 A36 36 0 0 1 73 34.43 C79 50 79 85 73 101.57 A36 36 0 0 1 47 101.57 C41 85 41 50 47 34.43 Z"></path>
+  </g>
+  <g id="zone-2">
+    <path id="zone-2-left" d="M47 34.43 C41 50 41 85 47 101.57 A36 36 0 0 1 47 34.43 Z"></path>
+  </g>
+  <g id="zone-3">
+    <path id="zone-3-right" d="M73 34.43 A36 36 0 0 1 73 101.57 C79 85 79 50 73 34.43 Z"></path>
+  </g>
+  <g id="extras">
+    <path id="loop" d="M55 25 C55 11 65 11 65 25 Z"></path>
+    <path id="cap" d="M51 34 L51 25 L69 25 L69 34 Z"></path>
+  </g>
+</g>
+<g id="details" fill="none" stroke="#2C2C2C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path id="highlight-left" d="M32 64 C32 58 34 53 37 50"></path>
+    <path id="zigzag-top" d="M52 56 L60 62 L68 56"></path>
+    <path id="zigzag-bottom" d="M52 74 L60 80 L68 74"></path>
+    <path id="highlight-right" d="M86 66 C86 60 85 56 83 53"></path>
+</g>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="christmas-tree" role="img" aria-label="Christmas Tree">
+<title>Christmas Tree</title>
+<g id="fills" fill="#FFFFFF" stroke="#2C2C2C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <g id="extras">
+    <path id="trunk" d="M52 100 L52 110 L68 110 L68 100"></path>
+  </g>
+  <g id="zone-3">
+    <path id="zone-3-tier-bottom" d="M60 48 L102 100 L18 100 Z"></path>
+  </g>
+  <g id="zone-2">
+    <path id="zone-2-tier-middle" d="M60 26 L93 72 L27 72 Z"></path>
+  </g>
+  <g id="zone-1">
+    <path id="zone-1-tier-top" d="M60 10 L84 44 L36 44 Z"></path>
+  </g>
+</g>
+<g id="details" fill="none" stroke="#2C2C2C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path id="garland-top" d="M50 34 Q60 38 70 34"></path>
+    <path id="garland-middle" d="M44 58 Q60 64 76 58"></path>
+    <path id="garland-bottom" d="M36 88 Q60 94 84 88"></path>
+</g>
+</svg>

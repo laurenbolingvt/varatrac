@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="gift-box" role="img" aria-label="Gift Box">
+<title>Gift Box</title>
+<g id="fills" fill="#FFFFFF" stroke="#2C2C2C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <g id="zone-1">
+    <path id="zone-1-lid" d="M18 38 L102 38 L102 56 L18 56 Z"></path>
+  </g>
+  <g id="zone-2">
+    <path id="zone-2-box-left" d="M26 56 L60 56 L60 104 L30 104 Q26 104 26 100 Z"></path>
+  </g>
+  <g id="zone-3">
+    <path id="zone-3-box-right" d="M60 56 L94 56 L94 100 Q94 104 90 104 L60 104 Z"></path>
+  </g>
+  <g id="extras">
+    <path id="ribbon" d="M54 38 L66 38 L66 104 L54 104 Z"></path>
+    <path id="bow-left" d="M60 38 C46 38 34 26 40 19 C46 13 57 24 60 38 Z"></path>
+    <path id="bow-right" d="M60 38 C74 38 86 26 80 19 C74 13 63 24 60 38 Z"></path>
+  </g>
+</g>
+<g id="details" fill="none" stroke="#2C2C2C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path id="shine-lid" d="M25 47 L40 47"></path>
+    <path id="shine-left" d="M34 66 L34 80"></path>
+    <path id="shine-right" d="M86 66 L86 80"></path>
+</g>
+</svg>

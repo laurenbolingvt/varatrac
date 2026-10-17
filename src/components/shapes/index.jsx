@@ -1,18 +1,6 @@
-// ── resolveMoodColor ──────────────────────────────────────────────────────────
-// Resolves a CSS custom property string like "var(--vt-mood-joy)" to a real
-// hex value. Required for drop-shadow filters and SVG attributes, which cannot
-// evaluate CSS variables. Falls back to a neutral color if resolution fails.
-// Hex values (the new standard after Guide 03) pass through unchanged.
-export function resolveMoodColor(color) {
-  if (!color || !color.startsWith("var(")) return color;
-  try {
-    const varName = color.replace("var(", "").replace(")", "").trim();
-    const resolved = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
-    return resolved || "#8BADC0";
-  } catch {
-    return "#8BADC0";
-  }
-}
+import { resolveMoodColor } from "./resolveMoodColor.js";
+import { STICKERS } from "./stickers.jsx";
+export { resolveMoodColor };
 
 // ── Snowflake (January) ───────────────────────────────────────────────────────
 export function Snowflake({ filled, fillColor, accent, size = 44 }) {
@@ -179,26 +167,6 @@ export function MapleLeaf({ filled, fillColor, accent, size = 44 }) {
   );
 }
 
-// ── Pumpkin (October) ─────────────────────────────────────────────────────────
-export function Pumpkin({ filled, fillColor, accent, size = 44 }) {
-  const col = filled ? fillColor : (accent || "#C07838");
-  const shadowCol = resolveMoodColor(col);
-  const stemCol = filled ? "#5A7A30" : col;
-  const op = filled ? 0.9 : 0.42;
-  return (
-    <svg width={size} height={size * 1.05} viewBox="0 0 44 46" style={{ display: "block", filter: filled ? `drop-shadow(0 2px 5px ${shadowCol}70)` : "none", transition: "filter 0.3s" }}>
-      <path d="M22 9 Q23 4 27 3 Q30 2 29 5" style={{ stroke: stemCol }} strokeWidth="2.5" fill="none" strokeLinecap="round" opacity={op} />
-      <ellipse cx="15" cy="28" rx="10" ry="14" style={{ fill: filled ? col : "none", stroke: filled ? "none" : col }} strokeWidth="1.5" opacity={filled ? 0.75 : op} />
-      <ellipse cx="29" cy="28" rx="10" ry="14" style={{ fill: filled ? col : "none", stroke: filled ? "none" : col }} strokeWidth="1.5" opacity={filled ? 0.75 : op} />
-      <ellipse cx="22" cy="27" rx="12" ry="16" style={{ fill: filled ? col : "none", stroke: filled ? "none" : col }} strokeWidth="1.5" opacity={op} />
-      {filled && <>
-        <path d="M22 11 Q16 20 16 27 Q16 35 22 42" stroke="rgba(255,255,255,0.22)" strokeWidth="1.4" fill="none" />
-        <path d="M22 11 Q28 20 28 27 Q28 35 22 42" stroke="rgba(255,255,255,0.22)" strokeWidth="1.4" fill="none" />
-      </>}
-    </svg>
-  );
-}
-
 // ── Tree (November) ───────────────────────────────────────────────────────────
 export function Tree({ filled, fillColor, accent, size = 44 }) {
   const col = filled ? fillColor : (accent || "#688050");
@@ -241,7 +209,11 @@ export function GingerbreadMan({ filled, fillColor, accent, size = 44 }) {
 }
 
 // ── SHAPES lookup map ─────────────────────────────────────────────────────────
-export const SHAPES = {
+// Classic = the original hand-coded components. Stickers = SVG files in
+// src/assets/shapes/ (see stickers.jsx). Sticker keys are the file names; a
+// sticker named like a classic key (pumpkin) replaces it, so saved
+// month_shapes values keep working.
+export const CLASSIC_SHAPES = {
   snowflake:   Snowflake,
   heart:       Heart,
   clover:      Clover,
@@ -251,7 +223,15 @@ export const SHAPES = {
   star:        Star,
   sun:         Sun,
   mapleleaf:   MapleLeaf,
-  pumpkin:     Pumpkin,
   tree:        Tree,
   gingerbread: GingerbreadMan,
 };
+
+export const SHAPES = { ...CLASSIC_SHAPES, ...STICKERS };
+export const CLASSIC_KEYS = Object.keys(CLASSIC_SHAPES).filter(k => !(k in STICKERS));
+export const STICKER_KEYS = Object.keys(STICKERS);
+
+const CLASSIC_LABELS = { gingerbread: "ginger", mapleleaf: "maple", icecream: "ice cream" };
+export function shapeLabel(key) {
+  return CLASSIC_LABELS[key] ?? key.replace(/-/g, " ");
+}

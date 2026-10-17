@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="potted-plant" role="img" aria-label="Potted Plant"><title>Potted Plant</title>
+<g id="fills" fill="#FFFFFF" stroke="#2C2C2C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<g id="zone-1">
+<path id="zone-1-pot-body" d="M36 74C46 76 74 76 84 74L80 100C79 106 74 109 68 109L52 109C46 109 41 106 40 100Z"></path>
+<path id="zone-1-pot-rim" d="M32 66C32 63 35 62 38 62L82 62C85 62 88 63 88 66L88 71C88 74 85 75 82 75L38 75C35 75 32 74 32 71Z"></path>
+</g>
+<g id="zone-2">
+<path id="zone-2-leaf-left" d="M56 63C38 64 20 54 18 36C34 34 52 44 56 63Z"></path>
+<path id="zone-2-leaf-right" d="M64 63C82 64 100 54 102 36C86 34 68 44 64 63Z"></path>
+</g>
+<g id="zone-3">
+<path id="zone-3-leaf-center" d="M60 64C50 50 48 30 60 14C72 30 70 50 60 64Z"></path>
+</g>
+</g>
+<g id="details" fill="none" stroke="#2C2C2C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path id="vein-left" d="M54 60C42 52 32 46 24 39"></path>
+<path id="vein-right" d="M66 60C78 52 88 46 96 39"></path>
+<path id="vein-center" d="M60 60C59 46 59 32 60 20"></path>
+<path id="pot-curve" d="M48 90C56 93 64 93 72 90"></path>
+</g>
+</svg>

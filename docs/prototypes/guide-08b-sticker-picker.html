@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide 08b: Sticker Picker Prototype</title>
+<style>
+:root {
+  --bg:#FBF7F0; --surface:#FFFFFF; --surface2:#F1ECE2; --text:#2C2C2C; --text2:#6B6558; --border:#DDD5C6;
+  --ink:#2C2C2C; --paper:#FFFFFF; --gold:#C8A96E;
+}
+:root[data-theme="dark"] {
+  --bg:#17171B; --surface:#212126; --surface2:#2B2B31; --text:#ECE6DA; --text2:#A39D90; --border:#3A3A42;
+  --ink:#E8E2D4; --paper:#3A3A42;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:#17171B; --surface:#212126; --surface2:#2B2B31; --text:#ECE6DA; --text2:#A39D90; --border:#3A3A42;
+    --ink:#E8E2D4; --paper:#3A3A42;
+  }
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 "DM Sans",system-ui,sans-serif; }
+h1,h2 { font-family:Lora,Georgia,serif; margin:0; }
+.wrap { max-width:1100px; margin:0 auto; padding:20px 16px 60px; }
+.top { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.top p { margin:4px 0 0; color:var(--text2); font-size:13px; max-width:620px; }
+.layout { display:grid; grid-template-columns:300px 1fr; gap:16px; align-items:start; }
+@media (max-width:820px) { .layout { grid-template-columns:1fr; } }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px; }
+.card + .card { margin-top:14px; }
+.card h2 { font-size:15px; margin-bottom:10px; }
+label.row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:8px 0; font-size:13px; }
+label.row span.v { color:var(--text2); min-width:34px; text-align:right; font-variant-numeric:tabular-nums; }
+input[type=range] { flex:1; accent-color:var(--gold); }
+select, button, input[type=color] { font:inherit; color:var(--text); }
+select, .btn { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:5px 9px; cursor:pointer; }
+.btn.on { border-color:var(--gold); background:color-mix(in srgb,var(--gold) 18%,var(--surface)); }
+input[type=color] { width:30px; height:26px; padding:0; border:1px solid var(--border); border-radius:6px; background:none; }
+.moods { display:flex; flex-wrap:wrap; gap:8px; }
+.mood { display:flex; align-items:center; gap:5px; font-size:12px; color:var(--text2); }
+
+/* ── sticker rendering (this is the production CSS contract) ── */
+.sticker { display:block; width:var(--size,40px); height:var(--size,40px); position:relative;
+  --ink-now:var(--ink); --sw:1; }
+.sticker svg { width:100%; height:100%; display:block; overflow:visible; }
+.sticker .fills { fill:var(--paper); stroke:var(--ink-now); stroke-width:calc(4px * var(--sw)); }
+.sticker .details { stroke:var(--ink-now); stroke-width:calc(3px * var(--sw)); }
+.sticker [fill="#2C2C2C"] { fill:var(--ink-now); }
+.sticker.filled .z1 { fill:var(--c1); }
+.sticker.filled .z2 { fill:var(--c2); }
+.sticker.filled .z3 { fill:var(--c3); }
+.sticker.filled.tint-extras .extras > path:not([fill="none"]) { fill:var(--c1); }
+.sticker.filled { filter:var(--glow); }
+.sticker.empty { opacity:var(--empty-op); filter:saturate(var(--empty-sat)); --ink-now:var(--ink-empty); }
+.sticker.empty .fills { fill:transparent; }
+.sticker.empty .extras > path:not([fill="none"]) { fill:transparent; }
+
+/* picker */
+.sheet { background:var(--surface); border:1px solid var(--border); border-radius:20px 20px 0 0; padding:16px; }
+.sheet-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+.done { background:var(--acc); color:#fff; border:0; border-radius:20px; padding:7px 20px; font-weight:600; }
+.sec { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--text2); margin:12px 0 6px; }
+.tiles { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+@media (min-width:560px) { .tiles { grid-template-columns:repeat(6,1fr); } }
+.tile { display:flex; flex-direction:column; align-items:center; gap:5px; padding:10px 4px 8px; border-radius:12px;
+  border:2px solid transparent; background:var(--surface2); cursor:pointer; }
+.tile.sel { border-color:var(--gold); background:color-mix(in srgb,var(--gold) 14%,var(--surface2)); }
+.tile .lab { font-size:9px; color:var(--text2); letter-spacing:.04em; text-align:center; }
+.tile.classic { cursor:default; opacity:.55; border:1px dashed var(--border); }
+.ph { width:32px; height:32px; border:1px dashed var(--text2); border-radius:8px; }
+
+/* states row + grid */
+.states { display:flex; flex-wrap:wrap; gap:18px; align-items:flex-end; }
+.states figure { margin:0; text-align:center; font-size:11px; color:var(--text2); }
+.states figure .sticker { margin:0 auto 4px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(48px,1fr)); gap:6px; }
+.cell { display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; }
+.cell small { font-size:10px; color:var(--text2); }
+.dots { display:flex; gap:2px; height:5px; }
+.dots i { width:5px; height:5px; border-radius:50%; display:block; }
+.hint { color:var(--text2); font-size:12px; margin:6px 0 0; }
+
+/* contrast */
+table { width:100%; border-collapse:collapse; font-size:12px; }
+td, th { padding:4px 6px; text-align:left; border-bottom:1px solid var(--border); }
+.pass { color:#3F8F5A; font-weight:600; } .fail { color:#C0504D; font-weight:700; }
+textarea { width:100%; min-height:130px; background:var(--surface2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px; font:12px ui-monospace,monospace; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="top">
+    <div>
+      <h1>Sticker picker &amp; grid</h1>
+      <p>Prototype for Guide 08b. Uses the real SVG files. Everything on the left is tweakable; "Copy settings" at the bottom gives you values to paste back to me. Classic shapes are shown as placeholders (they are unchanged).</p>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn" data-theme-btn="light">Light</button>
+      <button class="btn" data-theme-btn="dark">Dark</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <aside>
+      <div class="card">
+        <h2>Month</h2>
+        <select id="month" style="width:100%"></select>
+      </div>
+      <div class="card">
+        <h2>Stroke &amp; outline</h2>
+        <label class="row">Stroke weight <input type="range" id="sw" min="0.5" max="2" step="0.05"><span class="v" id="swV"></span></label>
+        <label class="row">Ink (filled)
+          <select id="inkMode"><option value="theme">Theme ink</option><option value="accent">Month accent</option></select></label>
+        <label class="row">Ink (empty)
+          <select id="emptyInk"><option value="theme">Theme ink</option><option value="accent">Month accent</option></select></label>
+        <label class="row">Dark-mode ink <input type="color" id="darkInk"></label>
+        <label class="row">Light-mode ink <input type="color" id="lightInk"></label>
+      </div>
+      <div class="card">
+        <h2>Empty day</h2>
+        <label class="row">Opacity <input type="range" id="emptyOp" min="0.15" max="1" step="0.01"><span class="v" id="emptyOpV"></span></label>
+        <label class="row">Saturation <input type="range" id="emptySat" min="0" max="1" step="0.01"><span class="v" id="emptySatV"></span></label>
+      </div>
+      <div class="card">
+        <h2>Filled day</h2>
+        <label class="row">Glow <input type="checkbox" id="glow"></label>
+        <label class="row">Tint extras with mood 1 <input type="checkbox" id="tint"></label>
+        <label class="row">Cell size <input type="range" id="size" min="28" max="64" step="1"><span class="v" id="sizeV"></span></label>
+      </div>
+      <div class="card">
+        <h2>Moods (real defaults)</h2>
+        <div class="moods" id="moodList"></div>
+      </div>
+    </aside>
+
+    <main>
+      <div class="card">
+        <h2>Shape picker (bottom sheet)</h2>
+        <div class="sheet">
+          <div class="sheet-head"><b style="font-family:Lora,serif;font-size:17px" id="sheetTitle"></b><button class="done" id="doneBtn">Done</button></div>
+          <div class="sec">Classic (unchanged)</div>
+          <div class="tiles" id="classicTiles"></div>
+          <div class="sec">Stickers</div>
+          <div class="tiles" id="stickerTiles"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Every state, selected sticker: <span id="selName" style="color:var(--text2);font-weight:400"></span></h2>
+        <div class="states" id="states"></div>
+        <p class="hint">1 mood colours all three zones. 2 moods: zone 1 gets mood 1, zones 2+3 get mood 2. 3 moods: one each.</p>
+      </div>
+
+      <div class="card">
+        <h2>Month grid (click a day to add moods, max 3, then clears)</h2>
+        <div class="grid" id="grid"></div>
+      </div>
+
+      <div class="card">
+        <h2>Stroke contrast check</h2>
+        <p class="hint" style="margin:0 0 8px">Stroke vs card background, and stroke vs each mood fill. WCAG asks 3:1 for graphics. Red = the outline would visually disappear.</p>
+        <table id="contrast"></table>
+      </div>
+
+      <div class="card">
+        <h2>Settings to send back</h2>
+        <textarea id="out" readonly></textarea>
+        <div style="margin-top:8px"><button class="btn" id="copy">Copy settings</button></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+const STICKERS = {"candy-cane":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\" id=\"candy-cane\" role=\"img\" aria-label=\"Candy Cane\">\n<title>Candy Cane</title>\n<g id=\"fills\" fill=\"#FFFFFF\" stroke=\"#2C2C2C\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <g id=\"zone-1\" stroke=\"none\">\n    <path id=\"zone-1-hook-end\" d=\"M92 46 A32 32 0 0 0 49.06 15.93 L55.9 34.72 A12 12 0 0 1 72 46 Z\"></path>\n  </g>\n  <g id=\"zone-2\" stroke=\"none\">\n    <path id=\"zone-2-hook-shaft\" d=\"M49.06 15.93 A32 32 0 0 0 28 46 L28 64 L48 64 L48 46 A12 12 0 0 1 55.9 34.72 Z\"></path>\n  </g>\n  <g id=\"zone-3\" stroke=\"none\">\n    <path id=\"zone-3-shaft-bottom\" d=\"M48 64 L28 64 L28 102 Q28 106 32 106 L44 106 Q48 106 48 102 Z\"></path>\n  </g>\n  <g id=\"extras\">\n    <path id=\"outline\" d=\"M92 46 A32 32 0 0 0 28 46 L28 102 Q28 106 32 106 L44 106 Q48 106 48 102 L48 46 A12 12 0 0 1 72 46 Z\" fill=\"none\"></path>\n  </g>\n</g>\n<g id=\"details\" fill=\"none\" stroke=\"#2C2C2C\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path id=\"stripe-hook-1\" d=\"M71.5 38 L84.6 28.8\"></path>\n    <path id=\"stripe-hook-2\" d=\"M63.6 32.5 L67.8 17\"></path>\n    <path id=\"stripe-hook-left\" d=\"M48.5 38 L35.4 28.8\"></path>\n    <path id=\"stripe-shaft-1\" d=\"M31 60 L45 52\"></path>\n    <path id=\"stripe-shaft-2\" d=\"M31 76 L45 68\"></path>\n    <path id=\"stripe-shaft-3\" d=\"M31 92 L45 84\"></path>\n</g>\n</svg>","christmas-ornament":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\" id=\"christmas-ornament\" role=\"img\" aria-label=\"Christmas Ornament\">\n<title>Christmas Ornament</title>\n<g id=\"fills\" fill=\"#FFFFFF\" stroke=\"#2C2C2C\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <g id=\"zone-1\">\n    <path id=\"zone-1-center\" d=\"M47 34.43 A36 36 0 0 1 73 34.43 C79 50 79 85 73 101.57 A36 36 0 0 1 47 101.57 C41 85 41 50 47 34.43 Z\"></path>\n  </g>\n  <g id=\"zone-2\">\n    <path id=\"zone-2-left\" d=\"M47 34.43 C41 50 41 85 47 101.57 A36 36 0 0 1 47 34.43 Z\"></path>\n  </g>\n  <g id=\"zone-3\">\n    <path id=\"zone-3-right\" d=\"M73 34.43 A36 36 0 0 1 73 101.57 C79 85 79 50 73 34.43 Z\"></path>\n  </g>\n  <g id=\"extras\">\n    <path id=\"loop\" d=\"M55 25 C55 11 65 11 65 25 Z\"></path>\n    <path id=\"cap\" d=\"M51 34 L51 25 L69 25 L69 34 Z\"></path>\n  </g>\n</g>\n<g id=\"details\" fill=\"none\" stroke=\"#2C2C2C\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path id=\"highlight-left\" d=\"M32 64 C32 58 34 53 37 50\"></path>\n    <path id=\"zigzag-top\" d=\"M52 56 L60 62 L68 56\"></path>\n    <path id=\"zigzag-bottom\" d=\"M52 74 L60 80 L68 74\"></path>\n    <path id=\"highlight-right\" d=\"M86 66 C86 60 85 56 83 53\"></path>\n</g>\n</svg>","christmas-tree":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\" id=\"christmas-tree\" role=\"img\" aria-label=\"Christmas Tree\">\n<title>Christmas Tree</title>\n<g id=\"fills\" fill=\"#FFFFFF\" stroke=\"#2C2C2C\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <g id=\"extras\">\n    <path id=\"trunk\" d=\"M52 100 L52 110 L68 110 L68 100\"></path>\n  </g>\n  <g id=\"zone-3\">\n    <path id=\"zone-3-tier-bottom\" d=\"M60 48 L102 100 L18 100 Z\"></path>\n  </g>\n  <g id=\"zone-2\">\n    <path id=\"zone-2-tier-middle\" d=\"M60 26 L93 72 L27 72 Z\"></path>\n  </g>\n  <g id=\"zone-1\">\n    <path id=\"zone-1-tier-top\" d=\"M60 10 L84 44 L36 44 Z\"></path>\n  </g>\n</g>\n<g id=\"details\" fill=\"none\" stroke=\"#2C2C2C\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path id=\"garland-top\" d=\"M50 34 Q60 38 70 34\"></path>\n    <path id=\"garland-middle\" d=\"M44 58 Q60 64 76 58\"></path>\n    <path id=\"garland-bottom\" d=\"M36 88 Q60 94 84 88\"></path>\n</g>\n</svg>","ghost":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\" id=\"friendly-ghost\" role=\"img\" aria-label=\"Friendly Ghost\"><title>Friendly Ghost</title>\n<g id=\"fills\" fill=\"#FFFFFF\" stroke=\"#2C2C2C\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n<g id=\"zone-1\">\n<path id=\"zone-1-left\" d=\"M48 17C36 22 29 35 29 52L29 96C32 108 47 108 50 98C54 70 44 40 48 17Z\"></path>\n</g>\n<g id=\"zone-2\">\n<path id=\"zone-2-center\" d=\"M48 17C54 14 66 14 72 17C76 40 66 70 70 98C67 108 53 108 50 98C54 70 44 40 48 17Z\"></path>\n</g>\n<g id=\"zone-3\">\n<path id=\"zone-3-right\" d=\"M72 17C84 22 91 35 91 52L91 96C88 108 73 108 70 98C66 70 76 40 72 17Z\"></path>\n</g>\n</g>\n<g id=\"details\" fill=\"none\" stroke=\"#2C2C2C\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n<path id=\"eye-left\" d=\"M55 42C52 42 52 49 55 49C58 49 58 42 55 42Z\" fill=\"#2C2C2C\"></path>\n<path id=\"eye-right\" d=\"M65 42C62 42 62 49 65 49C68 49 68 42 65 42Z\" fill=\"#2C2C2C\"></path>\n<path id=\"mouth\" d=\"M56 55C58 59 62 59 64 55\"></path>\n</g>\n</svg>","gift-box":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\" id=\"gift-box\" role=\"img\" aria-label=\"Gift Box\">\n<title>Gift Box</title>\n<g id=\"fills\" fill=\"#FFFFFF\" stroke=\"#2C2C2C\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <g id=\"zone-1\">\n    <path id=\"zone-1-lid\" d=\"M18 38 L102 38 L102 56 L18 56 Z\"></path>\n  </g>\n  <g id=\"zone-2\">\n    <path id=\"zone-2-box-left\" d=\"M26 56 L60 56 L60 104 L30 104 Q26 104 26 100 Z\"></path>\n  </g>\n  <g id=\"zone-3\">\n    <path id=\"zone-3-box-right\" d=\"M60 56 L94 56 L94 100 Q94 104 90 104 L60 104 Z\"></path>\n  </g>\n  <g id=\"extras\">\n    <path id=\"ribbon\" d=\"M54 38 L66 38 L66 104 L54 104 Z\"></path>\n    <path id=\"bow-left\" d=\"M60 38 C46 38 34 26 40 19 C46 13 57 24 60 38 Z\"></path>\n    <path id=\"bow-right\" d=\"M60 38 C74 38 86 26 80 19 C74 13 63 24 60 38 Z\"></path>\n  </g>\n</g>\n<g id=\"details\" fill=\"none\" stroke=\"#2C2C2C\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path id=\"shine-lid\" d=\"M25 47 L40 47\"></path>\n    <path id=\"shine-left\" d=\"M34 66 L34 80\"></path>\n    <path id=\"shine-right\" d=\"M86 66 L86 80\"></path>\n</g>\n</svg>","hot-cocoa-mug":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\" id=\"hot-cocoa-mug\" role=\"img\" aria-label=\"Hot Cocoa Mug\">\n<title>Hot Cocoa Mug</title>\n<g id=\"fills\" fill=\"#FFFFFF\" stroke=\"#2C2C2C\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <g id=\"zone-1\" stroke=\"none\">\n    <path id=\"zone-1-top\" d=\"M20 42 L80 42 L80 64 L20 64 Z\"></path>\n  </g>\n  <g id=\"zone-2\" stroke=\"none\">\n    <path id=\"zone-2-middle\" d=\"M20 62 L80 62 L80 86 L20 86 Z\"></path>\n  </g>\n  <g id=\"zone-3\" stroke=\"none\">\n    <path id=\"zone-3-bottom\" d=\"M20 84 L80 84 L80 98 Q80 106 72 106 L28 106 Q20 106 20 98 Z\"></path>\n  </g>\n  <g id=\"extras\">\n    <path id=\"handle\" d=\"M80 52 C102 50 102 92 80 92 L80 80 C92 80 92 64 80 64 Z\"></path>\n    <path id=\"outline\" d=\"M20 42 L80 42 L80 98 Q80 106 72 106 L28 106 Q20 106 20 98 Z\" fill=\"none\"></path>\n  </g>\n</g>\n<g id=\"details\" fill=\"none\" stroke=\"#2C2C2C\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path id=\"steam-1\" d=\"M38 34 C34 28 42 24 38 16\"></path>\n    <path id=\"steam-2\" d=\"M50 34 C46 28 54 24 50 14\"></path>\n    <path id=\"steam-3\" d=\"M62 34 C58 28 66 24 62 16\"></path>\n    <path id=\"cocoa-wave\" d=\"M28 52 Q35 47 42 52 Q49 57 56 52 Q63 47 70 52\"></path>\n    <path id=\"zigzag\" d=\"M28 76 L38 70 L48 76 L58 70 L68 76\"></path>\n    <path id=\"shine-bottom\" d=\"M32 94 L68 94\"></path>\n</g>\n</svg>","knit-beanie":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\" id=\"knit-beanie\" role=\"img\" aria-label=\"Knit Beanie\">\n<title>Knit Beanie</title>\n<g id=\"fills\" fill=\"#FFFFFF\" stroke=\"#2C2C2C\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <g id=\"zone-1\">\n    <path id=\"zone-1-brim\" d=\"M22 72 L98 72 L98 89 Q98 94 93 94 L27 94 Q22 94 22 89 Z\"></path>\n  </g>\n  <g id=\"zone-2\">\n    <path id=\"zone-2-panel-left\" d=\"M60 72 L60 28 C40 28 22 46 22 72 Z\"></path>\n  </g>\n  <g id=\"zone-3\">\n    <path id=\"zone-3-panel-right\" d=\"M60 28 C80 28 98 46 98 72 L60 72 Z\"></path>\n  </g>\n  <g id=\"extras\">\n    <path id=\"pom\" d=\"M48 20 A12 12 0 1 1 72 20 A12 12 0 1 1 48 20 Z\"></path>\n  </g>\n</g>\n<g id=\"details\" fill=\"none\" stroke=\"#2C2C2C\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path id=\"rib-1\" d=\"M36 78 L36 88\"></path>\n    <path id=\"rib-2\" d=\"M48 78 L48 88\"></path>\n    <path id=\"rib-3\" d=\"M60 78 L60 88\"></path>\n    <path id=\"rib-4\" d=\"M72 78 L72 88\"></path>\n    <path id=\"rib-5\" d=\"M84 78 L84 88\"></path>\n    <path id=\"knit-left-1\" d=\"M48 42 L48 64\"></path>\n    <path id=\"knit-left-2\" d=\"M35 54 L35 64\"></path>\n    <path id=\"knit-right-1\" d=\"M72 42 L72 64\"></path>\n    <path id=\"knit-right-2\" d=\"M85 54 L85 64\"></path>\n</g>\n</svg>","mitten":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\" id=\"mitten\" role=\"img\" aria-label=\"Mitten\">\n<title>Mitten</title>\n<g id=\"fills\" fill=\"#FFFFFF\" stroke=\"#2C2C2C\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <g id=\"zone-1\" stroke=\"none\">\n    <path id=\"zone-1-cuff\" d=\"M43 82 L89 82 L89 102 Q89 106 85 106 L47 106 Q43 106 43 102 Z\"></path>\n  </g>\n  <g id=\"zone-2\" stroke=\"none\">\n    <path id=\"zone-2-upper\" d=\"M43 42 L43 34 C43 20 53 14 66 14 C79 14 89 20 89 34 L89 42 Q66 50 43 42 Z\"></path>\n  </g>\n  <g id=\"zone-3\" stroke=\"none\">\n    <path id=\"zone-3-lower-thumb\" d=\"M43 42 Q66 50 89 42 L89 82 L43 82 L43 72 C35 72 27 62 31 52 C33 47 39 49 43 56 Z\"></path>\n  </g>\n  <g id=\"extras\">\n    <path id=\"cuff-line\" d=\"M43 82 L89 82\" fill=\"none\"></path>\n    <path id=\"outline\" d=\"M43 56 L43 34 C43 20 53 14 66 14 C79 14 89 20 89 34 L89 102 Q89 106 85 106 L47 106 Q43 106 43 102 L43 72 C35 72 27 62 31 52 C33 47 39 49 43 56 Z\" fill=\"none\"></path>\n  </g>\n</g>\n<g id=\"details\" fill=\"none\" stroke=\"#2C2C2C\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path id=\"cuff-rib-1\" d=\"M52 88 L52 100\"></path>\n    <path id=\"cuff-rib-2\" d=\"M61 88 L61 100\"></path>\n    <path id=\"cuff-rib-3\" d=\"M70 88 L70 100\"></path>\n    <path id=\"cuff-rib-4\" d=\"M79 88 L79 100\"></path>\n    <path id=\"shine\" d=\"M53 34 C54 28 58 24 63 22\"></path>\n    <path id=\"chevron-1\" d=\"M57 56 L66 65 L75 56\"></path>\n    <path id=\"chevron-2\" d=\"M57 66 L66 75 L75 66\"></path>\n</g>\n</svg>","oak-tree":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\" id=\"oak-tree\" role=\"img\" aria-label=\"Oak Tree\">\n<title>Oak Tree</title>\n<g id=\"fills\" fill=\"#FFFFFF\" stroke=\"#2C2C2C\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <g id=\"extras\">\n    <path id=\"trunk\" d=\"M48 108 C54 106 54 100 54 90 L54 70 L66 70 L66 90 C66 100 66 106 72 108 Z\"></path>\n  </g>\n  <g id=\"zone-2\">\n    <path id=\"zone-2-canopy-left\" d=\"M12 68 A25 25 0 1 1 62 68 A25 25 0 1 1 12 68 Z\"></path>\n  </g>\n  <g id=\"zone-3\">\n    <path id=\"zone-3-canopy-right\" d=\"M58 68 A25 25 0 1 1 108 68 A25 25 0 1 1 58 68 Z\"></path>\n  </g>\n  <g id=\"zone-1\">\n    <path id=\"zone-1-canopy-top\" d=\"M34 40 A26 26 0 1 1 86 40 A26 26 0 1 1 34 40 Z\"></path>\n  </g>\n</g>\n<g id=\"details\" fill=\"none\" stroke=\"#2C2C2C\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path id=\"leaf-left\" d=\"M24 76 C24 70 28 66 33 65\"></path>\n    <path id=\"leaf-right\" d=\"M96 76 C96 70 92 66 87 65\"></path>\n    <path id=\"leaf-top\" d=\"M48 36 C50 30 54 27 59 26\"></path>\n    <path id=\"bark\" d=\"M60 86 L60 98\"></path>\n</g>\n</svg>","potted-plant":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\" id=\"potted-plant\" role=\"img\" aria-label=\"Potted Plant\"><title>Potted Plant</title>\n<g id=\"fills\" fill=\"#FFFFFF\" stroke=\"#2C2C2C\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n<g id=\"zone-1\">\n<path id=\"zone-1-pot-body\" d=\"M36 74C46 76 74 76 84 74L80 100C79 106 74 109 68 109L52 109C46 109 41 106 40 100Z\"></path>\n<path id=\"zone-1-pot-rim\" d=\"M32 66C32 63 35 62 38 62L82 62C85 62 88 63 88 66L88 71C88 74 85 75 82 75L38 75C35 75 32 74 32 71Z\"></path>\n</g>\n<g id=\"zone-2\">\n<path id=\"zone-2-leaf-left\" d=\"M56 63C38 64 20 54 18 36C34 34 52 44 56 63Z\"></path>\n<path id=\"zone-2-leaf-right\" d=\"M64 63C82 64 100 54 102 36C86 34 68 44 64 63Z\"></path>\n</g>\n<g id=\"zone-3\">\n<path id=\"zone-3-leaf-center\" d=\"M60 64C50 50 48 30 60 14C72 30 70 50 60 64Z\"></path>\n</g>\n</g>\n<g id=\"details\" fill=\"none\" stroke=\"#2C2C2C\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n<path id=\"vein-left\" d=\"M54 60C42 52 32 46 24 39\"></path>\n<path id=\"vein-right\" d=\"M66 60C78 52 88 46 96 39\"></path>\n<path id=\"vein-center\" d=\"M60 60C59 46 59 32 60 20\"></path>\n<path id=\"pot-curve\" d=\"M48 90C56 93 64 93 72 90\"></path>\n</g>\n</svg>","pumpkin":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\" id=\"pumpkin\" role=\"img\" aria-label=\"Pumpkin\"><title>Pumpkin</title>\n<g id=\"fills\" fill=\"#FFFFFF\" stroke=\"#2C2C2C\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n<g id=\"zone-1\">\n<path id=\"zone-1-lobe-left\" d=\"M58 41C36 36 12 52 12 72C12 91 34 103 58 100Z\"></path>\n</g>\n<g id=\"zone-3\">\n<path id=\"zone-3-lobe-right\" d=\"M62 41C84 36 108 52 108 72C108 91 86 103 62 100Z\"></path>\n</g>\n<g id=\"zone-2\">\n<path id=\"zone-2-lobe-center\" d=\"M60 38C47 38 41 56 41 72C41 89 49 101 60 101C71 101 79 89 79 72C79 56 73 38 60 38Z\"></path>\n</g>\n<g id=\"extras\">\n<path id=\"stem\" d=\"M55 40C55 32 56 26 58 19C61 17 66 18 67 20C65 27 65 33 65 40Z\"></path>\n</g>\n</g>\n<g id=\"details\" fill=\"none\" stroke=\"#2C2C2C\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n<path id=\"rib-left\" d=\"M30 52C24 62 24 80 32 92\"></path>\n<path id=\"rib-right\" d=\"M90 52C96 62 96 80 88 92\"></path>\n<path id=\"rib-center-left\" d=\"M52 52C49 66 49 82 54 94\"></path>\n<path id=\"rib-center-right\" d=\"M68 52C71 66 71 82 66 94\"></path>\n<path id=\"tendril\" d=\"M66 24C76 17 85 22 81 28C78 32 72 29 76 25\"></path>\n</g>\n</svg>","rainbow":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\" id=\"rainbow\" role=\"img\" aria-label=\"Rainbow\"><title>Rainbow</title>\n<g id=\"fills\" fill=\"#FFFFFF\" stroke=\"#2C2C2C\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n<g id=\"zone-1\">\n<path id=\"zone-1-band-outer\" d=\"M12 90A48 50 0 0 1 108 90L95 90A35 37 0 0 0 25 90Z\"></path>\n</g>\n<g id=\"zone-2\">\n<path id=\"zone-2-band-middle\" d=\"M25 90A35 37 0 0 1 95 90L82 90A22 24 0 0 0 38 90Z\"></path>\n</g>\n<g id=\"zone-3\">\n<path id=\"zone-3-band-inner\" d=\"M38 90A22 24 0 0 1 82 90L69 90A9 11 0 0 0 51 90Z\"></path>\n</g>\n<g id=\"extras\">\n<path id=\"cloud-left\" d=\"M10 104C2 104 2 90 12 90C12 80 28 78 32 86C38 82 48 88 44 96C48 104 44 104 40 104Z\"></path>\n<path id=\"cloud-right\" d=\"M110 104C118 104 118 90 108 90C108 80 92 78 88 86C82 82 72 88 76 96C72 104 76 104 80 104Z\"></path>\n</g>\n</g>\n<g id=\"details\" fill=\"none\" stroke=\"#2C2C2C\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n<path id=\"cloud-left-curl\" d=\"M16 98C19 94 24 94 26 98\"></path>\n<path id=\"cloud-right-curl\" d=\"M104 98C101 94 96 94 94 98\"></path>\n</g>\n</svg>","snowman":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\" id=\"snowman\" role=\"img\" aria-label=\"Snowman\">\n<title>Snowman</title>\n<g id=\"fills\" fill=\"#FFFFFF\" stroke=\"#2C2C2C\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <g id=\"extras\">\n    <path id=\"arm-left\" d=\"M44 53 L22 43 M28 46 L26 38\" fill=\"none\"></path>\n    <path id=\"arm-right\" d=\"M76 53 L98 43 M92 46 L94 38\" fill=\"none\"></path>\n  </g>\n  <g id=\"zone-3\">\n    <path id=\"zone-3-body-bottom\" d=\"M38 85 A22 22 0 1 1 82 85 A22 22 0 1 1 38 85 Z\"></path>\n  </g>\n  <g id=\"zone-1\">\n    <path id=\"zone-1-body-middle\" d=\"M41 53 A19 19 0 1 1 79 53 A19 19 0 1 1 41 53 Z\"></path>\n  </g>\n  <g id=\"zone-2\">\n    <path id=\"zone-2-head\" d=\"M45 24 A15 15 0 1 1 75 24 A15 15 0 1 1 45 24 Z\"></path>\n  </g>\n</g>\n<g id=\"details\" fill=\"none\" stroke=\"#2C2C2C\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path id=\"eye-left\" d=\"M52.2 19 A1.8 1.8 0 1 1 55.8 19 A1.8 1.8 0 1 1 52.2 19 Z\" fill=\"#2C2C2C\"></path>\n    <path id=\"eye-right\" d=\"M64.2 19 A1.8 1.8 0 1 1 67.8 19 A1.8 1.8 0 1 1 64.2 19 Z\" fill=\"#2C2C2C\"></path>\n    <path id=\"nose\" d=\"M60 24 L71 26 L60 28 Z\"></path>\n    <path id=\"mouth\" d=\"M53 32 Q60 36 67 32\"></path>\n    <path id=\"button-1\" d=\"M60 47 L60 47.1\"></path>\n    <path id=\"button-2\" d=\"M60 57 L60 57.1\"></path>\n    <path id=\"button-3\" d=\"M60 80 L60 80.1\"></path>\n    <path id=\"button-4\" d=\"M60 90 L60 90.1\"></path>\n</g>\n</svg>","watermelon-slice":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\" id=\"watermelon-slice\" role=\"img\" aria-label=\"Watermelon Slice\">\n<title>Watermelon Slice</title>\n<g id=\"fills\" fill=\"#FFFFFF\" stroke=\"#2C2C2C\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <g id=\"zone-1\" stroke=\"none\">\n    <path id=\"zone-1-wedge-center\" d=\"M60 35 L35 78.3 A50 50 0 0 0 85 78.3 Z\"></path>\n  </g>\n  <g id=\"zone-2\" stroke=\"none\">\n    <path id=\"zone-2-wedge-left\" d=\"M60 35 L10 35 A50 50 0 0 0 35 78.3 Z\"></path>\n  </g>\n  <g id=\"zone-3\" stroke=\"none\">\n    <path id=\"zone-3-wedge-right\" d=\"M60 35 L85 78.3 A50 50 0 0 0 110 35 Z\"></path>\n  </g>\n  <g id=\"extras\">\n    <path id=\"outline\" d=\"M10 35 L110 35 A50 50 0 0 1 10 35 Z\" fill=\"none\"></path>\n  </g>\n</g>\n<g id=\"details\" fill=\"none\" stroke=\"#2C2C2C\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path id=\"rind-left\" d=\"M19.4 40.7 A41 41 0 0 0 33.6 66.4\"></path>\n    <path id=\"rind-center\" d=\"M42.7 72.2 A41 41 0 0 0 77.3 72.2\"></path>\n    <path id=\"rind-right\" d=\"M86.4 66.4 A41 41 0 0 0 100.6 40.7\"></path>\n    <path id=\"seed-left-1\" d=\"M30 42.5 C33 45 32.5 49 30 49.5 C27.5 49 27 45 30 42.5 Z\" fill=\"#2C2C2C\"></path>\n    <path id=\"seed-left-2\" d=\"M42 51.5 C45 54 44.5 58 42 58.5 C39.5 58 39 54 42 51.5 Z\" fill=\"#2C2C2C\"></path>\n    <path id=\"seed-center-1\" d=\"M60 46.5 C63 49 62.5 53 60 53.5 C57.5 53 57 49 60 46.5 Z\" fill=\"#2C2C2C\"></path>\n    <path id=\"seed-center-2\" d=\"M50 58.5 C53 61 52.5 65 50 65.5 C47.5 65 47 61 50 58.5 Z\" fill=\"#2C2C2C\"></path>\n    <path id=\"seed-center-3\" d=\"M70 58.5 C73 61 72.5 65 70 65.5 C67.5 65 67 61 70 58.5 Z\" fill=\"#2C2C2C\"></path>\n    <path id=\"seed-right-1\" d=\"M90 42.5 C93 45 92.5 49 90 49.5 C87.5 49 87 45 90 42.5 Z\" fill=\"#2C2C2C\"></path>\n    <path id=\"seed-right-2\" d=\"M78 51.5 C81 54 80.5 58 78 58.5 C75.5 58 75 54 78 51.5 Z\" fill=\"#2C2C2C\"></path>\n</g>\n</svg>"};
+const CLASSIC = ["snowflake","heart","clover","raindrop","tulip","ice cream","star","sun","maple","ginger","tree","pumpkin (replaced)"];
+const MONTHS = [["January","#5E8EB5"],["February","#B56E8E"],["March","#4EA870"],["April","#5E7EB5"],["May","#C46898"],["June","#D87848"],["July","#C05050"],["August","#C09828"],["September","#4EA8BA"],["October","#C07838"],["November","#688050"],["December","#C84040"]];
+const MOODS = [["Happy","#C8A96E"],["Sad","#4A6080"],["Tired","#7AAA8A"],["Meh","#8BADC0"],["Anxious","#607088"],["Annoyed","#2E3A5C"],["Loved","#B07A8A"]];
+
+const S = { theme:null, month:9, sel:"pumpkin", sw:1, inkMode:"theme", emptyInk:"theme", lightInk:"#2C2C2C", darkInk:"#E8E2D4",
+  emptyOp:0.42, emptySat:0.35, glow:true, tint:false, size:40 };
+const days = {};          // day -> array of mood indexes
+let pending = null;
+
+const $ = id => document.getElementById(id);
+const root = document.documentElement;
+
+// Mirrors the production loader: ids -> classes, all other ids stripped (ids would collide when inlined many times).
+function prep(svg) {
+  return svg
+    .replace(/<title>[^<]*<\/title>/, "")
+    .replace(/id="(fills|extras|details)"/g, 'class="$1"')
+    .replace(/id="zone-(\d)"/g, 'class="z$1"')
+    .replace(/\s+id="[^"]*"/g, "")
+    .replace(/<svg /, '<svg aria-hidden="true" focusable="false" ');
+}
+function zoneColors(cols) {
+  if (cols.length >= 3) return cols;
+  if (cols.length === 2) return [cols[0], cols[1], cols[1]];
+  if (cols.length === 1) return [cols[0], cols[0], cols[0]];
+  return [];
+}
+function sticker(key, cols, size) {
+  const z = zoneColors(cols), filled = z.length > 0;
+  const el = document.createElement("div");
+  el.className = "sticker " + (filled ? "filled" : "empty") + (S.tint ? " tint-extras" : "");
+  el.style.setProperty("--size", size + "px");
+  if (filled) z.forEach((c,i) => el.style.setProperty("--c"+(i+1), c));
+  if (filled) el.style.setProperty("--glow", S.glow ? `drop-shadow(0 2px 5px ${z[0]}70)` : "none");
+  el.innerHTML = prep(STICKERS[key]);
+  return el;
+}
+const acc = () => MONTHS[S.month][1];
+const moodCols = idxs => idxs.map(i => MOODS[i][1]);
+
+function applyVars() {
+  if (S.theme) root.setAttribute("data-theme", S.theme); else root.removeAttribute("data-theme");
+  const dark = isDark();
+  const themeInk = dark ? S.darkInk : S.lightInk;
+  root.style.setProperty("--ink", themeInk);
+  root.style.setProperty("--acc", acc());
+  root.style.setProperty("--sw", S.sw);
+  const st = document.documentElement.style;
+  st.setProperty("--empty-op", S.emptyOp);
+  st.setProperty("--empty-sat", S.emptySat);
+  st.setProperty("--ink-empty", S.emptyInk === "accent" ? acc() : "var(--ink)");
+  document.querySelectorAll(".sticker").forEach(e => {
+    e.style.setProperty("--sw", S.sw);
+    if (!e.classList.contains("empty")) e.style.setProperty("--ink-now", S.inkMode === "accent" ? acc() : "var(--ink)");
+  });
+}
+function isDark() {
+  return S.theme ? S.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
+function render() {
+  applyVars();
+  $("sheetTitle").textContent = MONTHS[S.month][0] + " — shape";
+  const ct = $("classicTiles"); ct.innerHTML = "";
+  CLASSIC.forEach(n => { const t = document.createElement("div"); t.className = "tile classic"; t.innerHTML = `<div class="ph"></div><span class="lab">${n}</span>`; ct.appendChild(t); });
+  const st = $("stickerTiles"); st.innerHTML = "";
+  Object.keys(STICKERS).forEach(k => {
+    const t = document.createElement("button"); t.className = "tile" + (S.sel === k ? " sel" : ""); t.style.font = "inherit";
+    t.appendChild(sticker(k, [], 32)); const l = document.createElement("span"); l.className = "lab"; l.textContent = k.replace(/-/g," "); t.appendChild(l);
+    t.onclick = () => { S.sel = k; render(); }; st.appendChild(t);
+  });
+  const gt = document.createElement("button"); gt.className = "tile" + (S.sel === "stacked" ? " sel" : ""); gt.style.font = "inherit";
+  gt.innerHTML = `<div style="width:32px;height:32px;border-radius:6px;overflow:hidden;display:flex;flex-direction:column"><div style="flex:1;background:#B07A8A"></div><div style="flex:1;background:#7AAA8A"></div><div style="flex:1;background:#5E8EB5"></div></div><span class="lab">grid</span>`;
+  gt.onclick = () => { S.sel = "stacked"; render(); }; st.appendChild(gt);
+
+  $("selName").textContent = S.sel;
+  const states = $("states"); states.innerHTML = "";
+  if (S.sel !== "stacked") [[],[0],[0,1],[0,1,2]].forEach((idx,i) => {
+    const f = document.createElement("figure"); f.appendChild(sticker(S.sel, moodCols(idx), Math.max(S.size, 56)));
+    f.appendChild(document.createTextNode(["empty","1 mood","2 moods","3 moods"][i])); states.appendChild(f);
+  }); else states.textContent = "Grid mode selected; stickers not shown.";
+
+  const g = $("grid"); g.innerHTML = "";
+  const n = new Date(2026, S.month+1, 0).getDate();
+  for (let d = 1; d <= n; d++) {
+    const idx = days[d] || [], c = document.createElement("div"); c.className = "cell";
+    if (S.sel === "stacked") {
+      const b = document.createElement("div"); b.style.cssText = `width:${S.size}px;height:${S.size}px;border-radius:8px;border:1.5px ${idx.length?"solid":"dashed"} var(--border);overflow:hidden;display:flex;flex-direction:column;background:var(--surface2)`;
+      idx.forEach(i => { const s = document.createElement("div"); s.style.cssText = `flex:1;background:${MOODS[i][1]}`; b.appendChild(s); }); c.appendChild(b);
+    } else c.appendChild(sticker(S.sel, moodCols(idx), S.size));
+    const dots = document.createElement("div"); dots.className = "dots"; if (idx.length > 1) idx.forEach(i => { const e = document.createElement("i"); e.style.background = MOODS[i][1]; dots.appendChild(e); }); c.appendChild(dots);
+    const sm = document.createElement("small"); sm.textContent = d; c.appendChild(sm);
+    c.onclick = () => { const cur = days[d] || []; if (cur.length >= 3) days[d] = []; else { let nx = (d*3 + cur.length*2) % MOODS.length; while (cur.includes(nx)) nx = (nx+1) % MOODS.length; days[d] = [...cur, nx]; } render(); };
+    g.appendChild(c);
+  }
+  applyVars();
+  contrast(); dump();
+}
+
+// ── contrast ──
+const lum = h => { const c = [1,3,5].map(i => parseInt(h.slice(i,i+2),16)/255).map(v => v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055,2.4)); return .2126*c[0]+.7152*c[1]+.0722*c[2]; };
+const ratio = (a,b) => { const [x,y] = [lum(a),lum(b)].sort((p,q)=>q-p); return (x+.05)/(y+.05); };
+const mix = (a,b,t) => "#"+[1,3,5].map(i => Math.round(parseInt(a.slice(i,i+2),16)*t + parseInt(b.slice(i,i+2),16)*(1-t)).toString(16).padStart(2,"0")).join("");
+function contrast() {
+  const dark = isDark(), bg = dark ? "#212126" : "#FFFFFF";
+  const ink = S.inkMode === "accent" ? acc() : (dark ? S.darkInk : S.lightInk);
+  const einkBase = S.emptyInk === "accent" ? acc() : (dark ? S.darkInk : S.lightInk);
+  const eink = mix(einkBase, bg, S.emptyOp);
+  const cell = (r, min=3) => `<td class="${r>=min?"pass":"fail"}">${r.toFixed(2)}:1 ${r>=min?"ok":"too low"}</td>`;
+  let h = `<tr><th>Pair</th><th>Ratio</th></tr>`;
+  h += `<tr><td>Filled stroke vs card</td>${cell(ratio(ink,bg))}</tr>`;
+  h += `<tr><td>Empty stroke (after ${Math.round(S.emptyOp*100)}% opacity) vs card</td>${cell(eink === bg ? 1 : ratio(eink,bg), 1.8)}</tr>`;
+  MOODS.forEach(([n,c]) => h += `<tr><td>Stroke vs <span style="display:inline-block;width:10px;height:10px;background:${c};border-radius:2px;vertical-align:-1px"></span> ${n}</td>${cell(ratio(ink,c))}</tr>`);
+  $("contrast").innerHTML = h;
+}
+function dump() { $("out").value = JSON.stringify({ strokeWeight:S.sw, filledInk:S.inkMode, emptyInk:S.emptyInk, lightInk:S.lightInk, darkInk:S.darkInk, emptyOpacity:S.emptyOp, emptySaturation:S.emptySat, glow:S.glow, tintExtras:S.tint, cellSize:S.size, previewSticker:S.sel }, null, 2); }
+
+// ── wiring ──
+MONTHS.forEach(([n],i) => { const o = document.createElement("option"); o.value = i; o.textContent = n; $("month").appendChild(o); });
+$("month").value = S.month; $("month").onchange = e => { S.month = +e.target.value; render(); };
+MOODS.forEach(([n,c]) => { const d = document.createElement("div"); d.className = "mood"; d.innerHTML = `<i style="width:11px;height:11px;border-radius:3px;background:${c};display:block"></i>${n}`; $("moodList").appendChild(d); });
+const bind = (id, key, num, outId, fmt) => { const el = $(id); el.value = S[key]; if (outId) $(outId).textContent = fmt ? fmt(S[key]) : S[key];
+  el.oninput = () => { S[key] = num ? +el.value : el.value; if (outId) $(outId).textContent = fmt ? fmt(S[key]) : S[key]; render(); }; };
+bind("sw","sw",1,"swV",v=>v.toFixed(2)+"×"); bind("emptyOp","emptyOp",1,"emptyOpV",v=>Math.round(v*100)+"%");
+bind("emptySat","emptySat",1,"emptySatV",v=>Math.round(v*100)+"%"); bind("size","size",1,"sizeV",v=>v+"px");
+bind("inkMode","inkMode"); bind("emptyInk","emptyInk"); bind("lightInk","lightInk"); bind("darkInk","darkInk");
+$("glow").checked = S.glow; $("glow").onchange = e => { S.glow = e.target.checked; render(); };
+$("tint").checked = S.tint; $("tint").onchange = e => { S.tint = e.target.checked; render(); };
+document.querySelectorAll("[data-theme-btn]").forEach(b => b.onclick = () => { S.theme = b.dataset.themeBtn; render(); });
+$("copy").onclick = () => { $("out").select(); document.execCommand("copy"); };
+[3,4,5,9,12,15,16,20,21].forEach((d,i)=> days[d] = [[0],[0,1],[0,1,2],[6],[2,3],[1,5,4],[3],[6,0],[2]][i]);
+render();
+</script>
+</body>
+</html>

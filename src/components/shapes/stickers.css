@@ -1,0 +1,16 @@
+/* Sticker theming. The one place we use a stylesheet instead of inline styles:
+   the colours live on elements *inside* the SVG markup, which inline styles on
+   the wrapper cannot reach. Everything is driven by custom properties the
+   Sticker component sets (--st-ink, --st-c1..3) and the --vt-sticker-* tokens.
+   Stroke widths are 0.75x the source art (4 -> 3, 3 -> 2.25) per the prototype. */
+.vt-sticker svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.vt-sticker .fills { fill: var(--vt-sticker-paper); stroke: var(--st-ink); stroke-width: 3px; }
+.vt-sticker .details { stroke: var(--st-ink); stroke-width: 2.25px; }
+.vt-sticker [fill="#2C2C2C"] { fill: var(--st-ink); }
+
+.vt-sticker.is-filled .z1 { fill: var(--st-c1); }
+.vt-sticker.is-filled .z2 { fill: var(--st-c2); }
+.vt-sticker.is-filled .z3 { fill: var(--st-c3); }
+.vt-sticker.is-filled.tint-extras .extras > path:not([fill="none"]) { fill: var(--st-c1); }
+
+.vt-sticker.is-empty .fills { fill: transparent; }

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="hot-cocoa-mug" role="img" aria-label="Hot Cocoa Mug">
+<title>Hot Cocoa Mug</title>
+<g id="fills" fill="#FFFFFF" stroke="#2C2C2C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <g id="zone-1" stroke="none">
+    <path id="zone-1-top" d="M20 42 L80 42 L80 64 L20 64 Z"></path>
+  </g>
+  <g id="zone-2" stroke="none">
+    <path id="zone-2-middle" d="M20 62 L80 62 L80 86 L20 86 Z"></path>
+  </g>
+  <g id="zone-3" stroke="none">
+    <path id="zone-3-bottom" d="M20 84 L80 84 L80 98 Q80 106 72 106 L28 106 Q20 106 20 98 Z"></path>
+  </g>
+  <g id="extras">
+    <path id="handle" d="M80 52 C102 50 102 92 80 92 L80 80 C92 80 92 64 80 64 Z"></path>
+    <path id="outline" d="M20 42 L80 42 L80 98 Q80 106 72 106 L28 106 Q20 106 20 98 Z" fill="none"></path>
+  </g>
+</g>
+<g id="details" fill="none" stroke="#2C2C2C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path id="steam-1" d="M38 34 C34 28 42 24 38 16"></path>
+    <path id="steam-2" d="M50 34 C46 28 54 24 50 14"></path>
+    <path id="steam-3" d="M62 34 C58 28 66 24 62 16"></path>
+    <path id="cocoa-wave" d="M28 52 Q35 47 42 52 Q49 57 56 52 Q63 47 70 52"></path>
+    <path id="zigzag" d="M28 76 L38 70 L48 76 L58 70 L68 76"></path>
+    <path id="shine-bottom" d="M32 94 L68 94"></path>
+</g>
+</svg>

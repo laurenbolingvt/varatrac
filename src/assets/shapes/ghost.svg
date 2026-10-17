@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="friendly-ghost" role="img" aria-label="Friendly Ghost"><title>Friendly Ghost</title>
+<g id="fills" fill="#FFFFFF" stroke="#2C2C2C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<g id="zone-1">
+<path id="zone-1-left" d="M48 17C36 22 29 35 29 52L29 96C32 108 47 108 50 98C54 70 44 40 48 17Z"></path>
+</g>
+<g id="zone-2">
+<path id="zone-2-center" d="M48 17C54 14 66 14 72 17C76 40 66 70 70 98C67 108 53 108 50 98C54 70 44 40 48 17Z"></path>
+</g>
+<g id="zone-3">
+<path id="zone-3-right" d="M72 17C84 22 91 35 91 52L91 96C88 108 73 108 70 98C66 70 76 40 72 17Z"></path>
+</g>
+</g>
+<g id="details" fill="none" stroke="#2C2C2C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path id="eye-left" d="M55 42C52 42 52 49 55 49C58 49 58 42 55 42Z" fill="#2C2C2C"></path>
+<path id="eye-right" d="M65 42C62 42 62 49 65 49C68 49 68 42 65 42Z" fill="#2C2C2C"></path>
+<path id="mouth" d="M56 55C58 59 62 59 64 55"></path>
+</g>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="rainbow" role="img" aria-label="Rainbow"><title>Rainbow</title>
+<g id="fills" fill="#FFFFFF" stroke="#2C2C2C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<g id="zone-1">
+<path id="zone-1-band-outer" d="M12 90A48 50 0 0 1 108 90L95 90A35 37 0 0 0 25 90Z"></path>
+</g>
+<g id="zone-2">
+<path id="zone-2-band-middle" d="M25 90A35 37 0 0 1 95 90L82 90A22 24 0 0 0 38 90Z"></path>
+</g>
+<g id="zone-3">
+<path id="zone-3-band-inner" d="M38 90A22 24 0 0 1 82 90L69 90A9 11 0 0 0 51 90Z"></path>
+</g>
+<g id="extras">
+<path id="cloud-left" d="M10 104C2 104 2 90 12 90C12 80 28 78 32 86C38 82 48 88 44 96C48 104 44 104 40 104Z"></path>
+<path id="cloud-right" d="M110 104C118 104 118 90 108 90C108 80 92 78 88 86C82 82 72 88 76 96C72 104 76 104 80 104Z"></path>
+</g>
+</g>
+<g id="details" fill="none" stroke="#2C2C2C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path id="cloud-left-curl" d="M16 98C19 94 24 94 26 98"></path>
+<path id="cloud-right-curl" d="M104 98C101 94 96 94 94 98"></path>
+</g>
+</svg>
