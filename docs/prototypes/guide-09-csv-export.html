@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide 09: CSV Export Prototype</title>
+<style>
+:root {
+  --bg:#F6F4F0; --bg2:#EAE7E0; --bg3:#D8D4CC; --text:#2A2825; --text2:#5A5550; --text3:#9A9590;
+  --border:#D8D4CC; --accent:#C8A96E; --accent-text:#3A2A10; --danger:#C05050; --ok:#5E8F6E;
+  --frame:#FFFFFF;
+}
+:root[data-theme="dark"] {
+  --bg:#17171B; --bg2:#212126; --bg3:#2B2B31; --text:#ECE6DA; --text2:#A39D90; --text3:#7C776D;
+  --border:#3A3A42; --frame:#101013;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:#17171B; --bg2:#212126; --bg3:#2B2B31; --text:#ECE6DA; --text2:#A39D90; --text3:#7C776D;
+    --border:#3A3A42; --frame:#101013;
+  }
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--frame); color:var(--text); font:14px/1.45 "DM Sans",system-ui,sans-serif; }
+h1,h2,h3 { font-family:Lora,Georgia,serif; margin:0; font-weight:600; }
+button, select, input { font:inherit; color:var(--text); }
+.wrap { max-width:1000px; margin:0 auto; padding:20px 16px 60px; }
+.top { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:flex-start; margin-bottom:18px; }
+.top p { margin:4px 0 0; color:var(--text2); font-size:13px; max-width:560px; }
+.ctl { display:flex; gap:8px; flex-wrap:wrap; }
+.chip { background:var(--bg2); border:1px solid var(--border); border-radius:8px; padding:5px 10px; cursor:pointer; font-size:12px; }
+.chip.on { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 18%,var(--bg2)); }
+.layout { display:grid; grid-template-columns:390px minmax(0,1fr); gap:24px; align-items:start; }
+@media (max-width:860px) { .layout { grid-template-columns:minmax(0,1fr); } }
+.layout > * { min-width:0; }
+
+/* phone frame */
+.phone { background:var(--bg); border:1px solid var(--border); border-radius:28px; padding:18px 16px 20px; position:relative; overflow:hidden; min-height:640px; max-width:390px; width:100%; }
+.phone .hdr { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12px; }
+.phone .hdr h2 { font-size:20px; }
+.tabs { display:flex; gap:4px; margin-bottom:18px; font-size:12px; }
+.tabs span { padding:6px 10px; border-radius:999px; color:var(--text3); }
+.tabs span.on { background:var(--accent); color:var(--accent-text); font-weight:600; }
+.cards { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:22px; }
+.card { background:var(--bg2); border-radius:16px; padding:14px 8px; text-align:center; box-shadow:0 2px 16px rgba(0,0,0,.06); }
+.card b { display:block; font:600 16px Lora,serif; color:var(--accent); margin-bottom:3px; }
+.card i { font-style:normal; font-size:10px; letter-spacing:.4px; text-transform:uppercase; color:var(--text3); }
+.sec { font:400 14px Lora,serif; color:var(--text3); letter-spacing:.4px; margin:0 0 12px; }
+.bar { margin-bottom:11px; }
+.bar div.l { display:flex; justify-content:space-between; font-size:13px; color:var(--text2); margin-bottom:4px; }
+.bar div.t { background:var(--bg3); border-radius:6px; height:8px; overflow:hidden; }
+.bar div.t span { display:block; height:100%; border-radius:6px; }
+.exportRow { margin-top:24px; border-top:1px solid var(--border); padding-top:16px; }
+.exportBtn { width:100%; padding:12px 14px; border-radius:12px; border:1.5px solid var(--border); background:var(--bg); cursor:pointer; font-size:13px; font-weight:500; display:flex; justify-content:space-between; align-items:center; }
+.exportBtn small { color:var(--text3); font-weight:400; }
+
+/* modal (bottom sheet on phone) */
+.scrim { position:absolute; inset:0; background:rgba(0,0,0,.5); display:flex; align-items:flex-end; opacity:0; pointer-events:none; transition:opacity .2s; }
+.scrim.open { opacity:1; pointer-events:auto; }
+.sheet { background:var(--bg); width:100%; border-radius:20px 20px 0 0; padding:18px 18px 20px; max-height:92%; overflow-y:auto; transform:translateY(30px); transition:transform .25s; }
+.scrim.open .sheet { transform:none; }
+.sheet h2 { font-size:18px; display:flex; justify-content:space-between; align-items:baseline; }
+.sheet h2 button { border:none; background:none; font-size:20px; cursor:pointer; color:var(--text3); }
+.sheet .sub { color:var(--text2); font-size:12px; margin:4px 0 14px; }
+.lbl { font-size:11px; letter-spacing:.5px; text-transform:uppercase; color:var(--text3); margin:14px 0 6px; }
+.seg { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.seg button { padding:9px 8px; border-radius:10px; border:1.5px solid var(--border); background:var(--bg); cursor:pointer; font-size:12.5px; }
+.seg button.on { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 18%,var(--bg)); font-weight:600; }
+.types button { display:block; width:100%; text-align:left; padding:10px 12px; margin-bottom:6px; border-radius:10px; border:1.5px solid var(--border); background:var(--bg); cursor:pointer; }
+.types button b { font-size:13px; display:block; }
+.types button span { font-size:11.5px; color:var(--text2); }
+.types button.on { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 14%,var(--bg)); }
+.dates { display:flex; gap:8px; margin-top:8px; }
+.dates label { flex:1; font-size:11px; color:var(--text3); }
+.dates input { width:100%; margin-top:3px; padding:7px 8px; border-radius:8px; border:1.5px solid var(--border); background:var(--bg); }
+.summary { margin-top:14px; padding:10px 12px; border-radius:10px; background:var(--bg2); font-size:12.5px; color:var(--text2); }
+.summary.warn { color:var(--danger); }
+.dl { width:100%; margin-top:12px; padding:13px; border-radius:12px; border:none; background:var(--accent); color:var(--accent-text); font-weight:600; font-size:14px; cursor:pointer; }
+.dl:disabled { opacity:.45; cursor:not-allowed; }
+.priv { margin:10px 2px 0; font-size:11.5px; color:var(--text3); text-align:center; line-height:1.4; }
+.err { margin-top:10px; font-size:12px; color:var(--danger); }
+.toast { position:absolute; left:16px; right:16px; bottom:16px; background:var(--text); color:var(--bg); padding:10px 14px; border-radius:12px; font-size:12.5px; opacity:0; transform:translateY(10px); transition:.25s; pointer-events:none; }
+.toast.show { opacity:1; transform:none; }
+
+/* preview pane */
+.pv { background:var(--bg); border:1px solid var(--border); border-radius:14px; padding:14px; }
+.pv h3 { font-size:15px; margin-bottom:4px; }
+.pv p { margin:0 0 10px; color:var(--text2); font-size:12.5px; }
+.tblwrap { overflow:auto; border:1px solid var(--border); border-radius:10px; max-height:360px; }
+table { border-collapse:collapse; width:100%; font-size:12px; font-variant-numeric:tabular-nums; }
+th { position:sticky; top:0; background:var(--bg2); text-align:left; padding:6px 10px; font-weight:600; white-space:nowrap; border-bottom:1px solid var(--border); }
+td { padding:5px 10px; border-bottom:1px solid var(--border); white-space:nowrap; max-width:260px; overflow:hidden; text-overflow:ellipsis; }
+.notes { margin-top:14px; font-size:12.5px; color:var(--text2); }
+.notes li { margin-bottom:4px; }
+.q { background:color-mix(in srgb,var(--accent) 14%,var(--bg)); border:1px solid var(--accent); border-radius:12px; padding:12px 14px; margin-top:14px; font-size:12.5px; }
+.q b { display:block; margin-bottom:4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Guide 09 — CSV Export</h1>
+      <p>Interactive prototype. Tap <b>Export data</b> at the bottom of the Stats tab (inside the phone). The preview on the right is the exact CSV that would download, built from sample data. "Today" is fixed at 17 Oct 2026.</p>
+    </div>
+    <div class="ctl">
+      <button class="chip" id="themeBtn">Toggle dark</button>
+      <button class="chip" id="stateBtn">Simulate: normal</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="phone" id="phone">
+      <div class="hdr"><h2>October</h2><span style="font-size:12px;color:var(--text3)">2026</span></div>
+      <div class="tabs"><span>Mood</span><span>Habits</span><span>Journal</span><span>Weather</span><span class="on">Stats</span></div>
+
+      <div class="cards">
+        <div class="card"><b>12/31</b><i>Days logged</i></div>
+        <div class="card"><b>Calm</b><i>Top mood</i></div>
+        <div class="card"><b>7.2h</b><i>Avg sleep</i></div>
+      </div>
+      <h3 class="sec">Mood Distribution</h3>
+      <div class="bar"><div class="l"><span>Calm</span><span>6 times</span></div><div class="t"><span style="width:70%;background:#7AAA8A"></span></div></div>
+      <div class="bar"><div class="l"><span>Joyful</span><span>4 times</span></div><div class="t"><span style="width:48%;background:#C8A96E"></span></div></div>
+      <div class="bar"><div class="l"><span>Anxious</span><span>2 times</span></div><div class="t"><span style="width:24%;background:#B07A8A"></span></div></div>
+
+      <div class="exportRow">
+        <button class="exportBtn" id="openBtn"><span>Export data</span><small>CSV for a spreadsheet or your therapist ›</small></button>
+      </div>
+
+      <div class="scrim" id="scrim">
+        <div class="sheet" role="dialog" aria-label="Export data">
+          <h2>Export data <button id="closeBtn" aria-label="Close">×</button></h2>
+          <div class="sub">Download your logs as a CSV file.</div>
+
+          <div class="lbl">Date range</div>
+          <div class="seg" id="rangeSeg"></div>
+          <div class="dates" id="customDates" hidden>
+            <label>From<input type="date" id="from"></label>
+            <label>To<input type="date" id="to"></label>
+          </div>
+
+          <div class="lbl">What to export</div>
+          <div class="types" id="types"></div>
+
+          <div class="summary" id="summary"></div>
+          <div class="err" id="err" hidden></div>
+          <button class="dl" id="dl">Download CSV</button>
+          <div class="priv">Your data is downloaded directly to your device and never shared with anyone.</div>
+        </div>
+      </div>
+      <div class="toast" id="toast"></div>
+    </div>
+
+    <div>
+      <div class="pv">
+        <h3 id="pvTitle"></h3>
+        <p id="pvDesc"></p>
+        <div class="tblwrap"><table id="tbl"></table></div>
+        <div class="notes">
+          <ul>
+            <li>File name: <code id="fname"></code></li>
+            <li>Same formula-injection and quoting protection as the Account panel export.</li>
+            <li>Moods and habits show the names you gave them, including ones you've since deleted.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="pv" style="margin-top:14px">
+        <h3>Account panel (updated copy)</h3>
+        <p>The existing button stays, but is now labelled as the full backup. No choices there — choices live in the Stats modal.</p>
+        <div style="background:var(--bg2);border-radius:12px;padding:14px;max-width:360px">
+          <div style="font-weight:600;font-size:13px;margin-bottom:6px">Export your data</div>
+          <div style="font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.5">Full backup of everything you've logged, all dates, no options. Want to pick a date range or what's included? Use <b>Export data</b> in the Stats tab.</div>
+          <div style="display:flex;gap:8px">
+            <button class="chip" style="flex:1;padding:10px">Download JSON (full backup)</button>
+            <button class="chip" style="flex:1;padding:10px">Download CSV (full backup)</button>
+          </div>
+        </div>
+      </div>
+      <div class="q">
+        <b>Decisions (settled)</b>
+        1. Account panel keeps JSON + CSV, labelled as a full backup with no options. Choices live in the Stats modal.<br>
+        2. Daily Summary includes the full journal text, not an excerpt.<br>
+        3. No primary-mood column. One <code>moods</code> column in the order they were chosen.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── sample data (deterministic) ────────────────────────────────────────────
+const TODAY = new Date(2026, 9, 17);
+const MOODS = {1:"Joyful", 2:"Calm", 3:"Low", 4:"Anxious", 5:"Foggy"};
+const HABITS = {water:"Water", walk:"Walk", meds:"Meds", read:"Reading", stretch:"Stretch"};
+const JOURNAL = [
+  "Slow morning, long walk by the river. Felt lighter than I have in weeks and made soup for dinner.",
+  "", "Work was loud. Had to step outside twice just to breathe. Early night.",
+  "Called a friend — we talked through the whole plan for the app and I came away excited.", "",
+  "Couldn't get out of bed until noon. Not sure why. Tried to be kind to myself about it.",
+];
+function rnd(seed){ let s=seed; return ()=> (s=(s*1664525+1013904223)%4294967296)/4294967296; }
+const ENTRIES = [];
+for (let d = new Date(2026,0,1); d <= TODAY; d.setDate(d.getDate()+1)) {
+  const r = rnd(d.getTime()/86400000|0);
+  if (r() < 0.22) continue;                       // unlogged day
+  const moods = [...new Set([1+Math.floor(r()*5), r()<.35 ? 1+Math.floor(r()*5) : null].filter(Boolean))];
+  const habits = Object.keys(HABITS).filter(()=> r() < .55);
+  ENTRIES.push({
+    y:d.getFullYear(), m:d.getMonth()+1, d:d.getDate(), date:new Date(d),
+    moods, habits, sleep: r()<.85 ? +(5.5+r()*3.5).toFixed(1) : null,
+    journal: JOURNAL[Math.floor(r()*JOURNAL.length)],
+  });
+}
+
+// ── csv helpers (mirror src/supabase.js csvCell) ───────────────────────────
+const cell = v => { let s = v==null?"":String(v); if (/^[=+\-@\t\r]/.test(s)) s="'"+s; return /[",\n\r]/.test(s)?`"${s.replace(/"/g,'""')}"`:s; };
+const iso = e => `${e.y}-${String(e.m).padStart(2,"0")}-${String(e.d).padStart(2,"0")}`;
+
+const TYPES = {
+  daily: { name:"Daily Summary", desc:"One row per day: moods (in the order you picked them), habits done, sleep and your full journal entry.",
+    head:["date","moods","habits_done","habits","sleep_hours","journal"],
+    rows: es => es.map(e=>[iso(e), e.moods.map(i=>MOODS[i]).join("; "), e.habits.length, e.habits.map(h=>HABITS[h]).join("; "), e.sleep, e.journal]) },
+  habits: { name:"Habits Detail", desc:"One row per habit per day, marked yes or no. Best for spotting patterns.",
+    head:["date","habit","completed"],
+    rows: es => es.flatMap(e=>Object.keys(HABITS).map(h=>[iso(e), HABITS[h], e.habits.includes(h)?"yes":"no"])) },
+  moods: { name:"Mood Log", desc:"One row per mood logged, in the order you picked them, with the other moods from the same day.",
+    head:["date","order","mood","all_moods_that_day"],
+    rows: es => es.flatMap(e=>e.moods.map((i,n)=>[iso(e), n+1, MOODS[i], e.moods.map(x=>MOODS[x]).join("; ")])) },
+};
+const RANGES = [["month","This month"],["3mo","Last 3 months"],["year","This year"],["custom","Custom"]];
+
+// ── state ──────────────────────────────────────────────────────────────────
+let range="month", type="daily", sim="normal";
+const $ = id => document.getElementById(id);
+const fmt = d => d.toISOString().slice(0,10);
+function bounds(){
+  if (range==="month")  return [new Date(2026,9,1), TODAY];
+  if (range==="3mo")    return [new Date(2026,7,1), TODAY];
+  if (range==="year")   return [new Date(2026,0,1), TODAY];
+  return [new Date($("from").value+"T00:00"), new Date($("to").value+"T00:00")];
+}
+function current(){
+  const [a,b] = bounds();
+  const bad = isNaN(a)||isNaN(b)||a>b;
+  const es = bad ? [] : ENTRIES.filter(e=>e.date>=a && e.date<=b);
+  const t = TYPES[type];
+  return { bad, es, t, rows: t.rows(es), a, b };
+}
+
+function render(){
+  $("rangeSeg").innerHTML = RANGES.map(([k,l])=>`<button class="${k===range?"on":""}" data-r="${k}">${l}</button>`).join("");
+  $("customDates").hidden = range!=="custom";
+  $("types").innerHTML = Object.entries(TYPES).map(([k,t])=>`<button class="${k===type?"on":""}" data-t="${k}"><b>${t.name}</b><span>${t.desc}</span></button>`).join("");
+
+  const {bad, es, t, rows, a, b} = current();
+  const sum = $("summary"), dl = $("dl");
+  if (bad) { sum.textContent="“From” must be on or before “To”."; sum.className="summary warn"; dl.disabled=true; }
+  else if (!es.length) { sum.textContent="No logged days in this range — nothing to export."; sum.className="summary warn"; dl.disabled=true; }
+  else { sum.textContent=`${rows.length.toLocaleString()} row${rows.length===1?"":"s"} · ${es.length} logged day${es.length===1?"":"s"} · ${fmt(a)} to ${fmt(b)}`; sum.className="summary"; dl.disabled=false; }
+
+  $("pvTitle").textContent = t.name + " preview";
+  $("pvDesc").textContent = bad||!es.length ? "Nothing to preview for this selection." : `First ${Math.min(rows.length,12)} of ${rows.length} rows.`;
+  $("tbl").innerHTML = `<tr>${t.head.map(h=>`<th>${h}</th>`).join("")}</tr>` +
+    rows.slice(0,12).map(r=>`<tr>${r.map(c=>`<td>${c==null?"":String(c).replace(/</g,"&lt;")}</td>`).join("")}</tr>`).join("");
+  $("fname").textContent = `varatrac-${type}-${fmt(TODAY)}.csv`;
+}
+
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2400); }
+
+$("rangeSeg").onclick = e => { const k=e.target.dataset.r; if(k){range=k; render();} };
+$("types").onclick = e => { const b=e.target.closest("button"); if(b){type=b.dataset.t; render();} };
+$("from").value="2026-09-01"; $("to").value="2026-10-17";
+$("from").onchange=$("to").onchange=render;
+$("openBtn").onclick = () => { $("err").hidden=true; $("scrim").classList.add("open"); };
+$("closeBtn").onclick = () => $("scrim").classList.remove("open");
+$("scrim").onclick = e => { if(e.target===$("scrim")) $("scrim").classList.remove("open"); };
+$("dl").onclick = () => {
+  if (sim==="error") { $("err").textContent="Couldn't prepare your export. Please try again."; $("err").hidden=false; return; }
+  const {t, rows} = current();
+  const csv = [t.head, ...rows].map(r=>r.map(cell).join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  a.download = $("fname").textContent; document.body.appendChild(a); a.click(); a.remove();
+  $("scrim").classList.remove("open"); toast(`Downloaded ${rows.length} rows`);
+};
+$("stateBtn").onclick = () => { sim = sim==="normal"?"error":"normal"; $("stateBtn").textContent="Simulate: "+sim; $("stateBtn").classList.toggle("on", sim==="error"); };
+$("themeBtn").onclick = () => {
+  const r=document.documentElement, dark = r.dataset.theme==="dark" || (!r.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+  r.dataset.theme = dark?"light":"dark";
+};
+render();
+</script>
+</body>
+</html>
