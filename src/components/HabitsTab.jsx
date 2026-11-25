@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import HabitDrawer from "./HabitDrawer.jsx";
+import Card from "./layout/Card.jsx";
 
 export default function HabitsTab({ month, monthIdx, year, habitData, sleepData, toggleHabit, updateSleep, userHabits, onHabitsChange, currentUser }) {
   const today    = new Date();
@@ -16,10 +17,11 @@ export default function HabitsTab({ month, monthIdx, year, habitData, sleepData,
   const we   = Math.min(ws + 6, month.days);
   const days = Array.from({ length: we - ws + 1 }, (_, i) => ws + i);
   const totalCols = days.length; // always 7
-  const COL_W_NUM = Math.max(44, Math.min(72, Math.floor((window.innerWidth - 160) / totalCols)));
+  const COL_W_NUM = Math.max(44, Math.min(72, Math.floor((window.innerWidth - 190) / totalCols)));
   const COL_W = `${COL_W_NUM}px`;
 
   const ROW_H   = "44px";
+  const TODAY_TINT = `color-mix(in srgb, ${month.accent} 9%, transparent)`;
   const LABEL_W = "130px";
 
   const rowStyle = {
@@ -51,22 +53,21 @@ export default function HabitsTab({ month, monthIdx, year, habitData, sleepData,
         .habits-scroll { scrollbar-width: none; }
       `}</style>
 
+      <Card accent={month.accent}>
       {/* Week navigation */}
-      <div style={{ display: "flex", alignItems: "center", marginBottom: "20px" }}>
+      <div style={{ display: "flex", alignItems: "center", marginBottom: "14px" }}>
         <button onClick={() => setWs(Math.max(1, ws - 7))} disabled={ws <= 1} style={{
-          width: "38px", height: "38px", borderRadius: "50%", flexShrink: 0,
-          border: `1.5px solid ${ws <= 1 ? "var(--vt-border)" : month.accent}`,
-          background: "transparent", color: ws <= 1 ? "var(--vt-text-tertiary)" : month.accent,
+          width: "34px", height: "34px", borderRadius: "50%", flexShrink: 0, border: "none",
+          background: "var(--vt-bg-secondary)", color: "var(--vt-text-secondary)", opacity: ws <= 1 ? 0.4 : 1,
           fontSize: "20px", cursor: ws <= 1 ? "default" : "pointer",
           display: "flex", alignItems: "center", justifyContent: "center",
         }}>‹</button>
-        <span style={{ flex: 1, textAlign: "center", fontSize: "13px", color: "var(--vt-text-tertiary)" }}>
+        <span style={{ flex: 1, textAlign: "center", fontSize: "13px", color: "var(--vt-text-secondary)", fontVariantNumeric: "tabular-nums" }}>
           {month.name} {ws}–{we}
         </span>
         <button onClick={() => setWs(Math.min(month.days - 6, ws + 7))} disabled={we >= month.days} style={{
-          width: "38px", height: "38px", borderRadius: "50%", flexShrink: 0,
-          border: `1.5px solid ${we >= month.days ? "var(--vt-border)" : month.accent}`,
-          background: "transparent", color: we >= month.days ? "var(--vt-text-tertiary)" : month.accent,
+          width: "34px", height: "34px", borderRadius: "50%", flexShrink: 0, border: "none",
+          background: "var(--vt-bg-secondary)", color: "var(--vt-text-secondary)", opacity: we >= month.days ? 0.4 : 1,
           fontSize: "20px", cursor: we >= month.days ? "default" : "pointer",
           display: "flex", alignItems: "center", justifyContent: "center",
         }}>›</button>
@@ -110,6 +111,8 @@ export default function HabitsTab({ month, monthIdx, year, habitData, sleepData,
                 {days.map(d => (
                   <div key={d} style={{
                     width: COL_W, flexShrink: 0, textAlign: "center",
+                    background: d === todayDay ? TODAY_TINT : "transparent", borderRadius: "10px 10px 0 0",
+                    display: "flex", alignItems: "center", justifyContent: "center", height: ROW_H,
                     fontSize: "12px",
                     color: d === todayDay ? month.accent : "var(--vt-text-tertiary)",
                     fontWeight: d === todayDay ? "600" : "400",
@@ -123,10 +126,10 @@ export default function HabitsTab({ month, monthIdx, year, habitData, sleepData,
                   {days.map(day => {
                     const done = (habitData[day] || []).includes(habit.habit_id);
                     return (
-                      <div key={day} style={{ width: COL_W, flexShrink: 0, display: "flex", justifyContent: "center" }}>
-                        <button onClick={() => toggleHabit(day, habit.habit_id)} style={{
+                      <div key={day} style={{ width: COL_W, flexShrink: 0, height: ROW_H, display: "flex", alignItems: "center", justifyContent: "center", background: day === todayDay ? TODAY_TINT : "transparent" }}>
+                        <button onClick={() => toggleHabit(day, habit.habit_id)} aria-label={`${habit.name}, day ${day}`} aria-pressed={done} style={{
                           width: "30px", height: "30px", borderRadius: "50%",
-                          border: `2px solid ${done ? month.accent : "var(--vt-border)"}`,
+                          border: `2px solid ${done ? month.accent : "var(--vt-border-strong)"}`,
                           background: done ? month.accent : "transparent",
                           cursor: "pointer", transition: "all 0.18s ease",
                           display: "flex", alignItems: "center", justifyContent: "center",
@@ -149,7 +152,7 @@ export default function HabitsTab({ month, monthIdx, year, habitData, sleepData,
                   const val    = sleepData[day];
                   const hasVal = val !== undefined && val !== null && String(val) !== "";
                   return (
-                    <div key={day} style={{ width: COL_W, flexShrink: 0, display: "flex", justifyContent: "center" }}>
+                    <div key={day} style={{ width: COL_W, flexShrink: 0, height: ROW_H, display: "flex", alignItems: "center", justifyContent: "center", background: day === todayDay ? TODAY_TINT : "transparent", borderRadius: "0 0 10px 10px" }}>
                       <input
                         type="number" min="0" max="24" step="0.5"
                         value={hasVal ? val : ""}
@@ -175,15 +178,16 @@ export default function HabitsTab({ month, monthIdx, year, habitData, sleepData,
         </div>
       </div>
 
+      </Card>
+
       {/* Edit habits */}
-      <div style={{ textAlign: "center", marginTop: "28px", marginBottom: "12px" }}>
+      <div style={{ textAlign: "center", marginTop: "4px", marginBottom: "12px" }}>
         <button
           onClick={() => setDrawerOpen(true)}
           style={{
-            background: "none", border: "none", cursor: "pointer",
-            fontSize: "12px", color: "var(--vt-text-tertiary)",
-            fontFamily: "'DM Sans', sans-serif", padding: "4px 8px",
-            textDecoration: "underline", textUnderlineOffset: "3px",
+            background: "var(--vt-bg-secondary)", border: "none", cursor: "pointer",
+            fontSize: "12px", fontWeight: "500", color: "var(--vt-text-secondary)",
+            fontFamily: "'DM Sans', sans-serif", padding: "7px 14px", borderRadius: "999px",
           }}
         >
           Edit habits

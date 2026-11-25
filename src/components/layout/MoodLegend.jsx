@@ -1,21 +1,23 @@
 import { resolveMoodColor } from "../shapes/index.jsx";
 
-// Fixed bottom bar showing each mood's colour swatch and name.
+// Each mood's colour dot and name as small pills. Lives inside the Mood tab's
+// card (it used to be a fixed bottom bar, which now belongs to the tab bar).
 export default function MoodLegend({ userMoods }) {
+  if (!userMoods?.length) return null;
   return (
-    <div style={{
-      position: "fixed", bottom: 0, left: 0, right: 0,
-      background: "var(--vt-bg-primary)",
-      backdropFilter: "blur(14px)",
-      borderTop: "1px solid var(--vt-border)",
-      padding: "10px 14px",
-      display: "flex", justifyContent: "center",
-      gap: "clamp(4px, 1.5vw, 12px)", overflowX: "auto", scrollbarWidth: "none",
+    <div aria-label="Mood legend" style={{
+      display: "flex", flexWrap: "wrap", gap: "5px",
+      marginTop: "12px", paddingTop: "12px",
+      borderTop: "1px solid color-mix(in srgb, var(--vt-border) 70%, transparent)",
     }}>
       {userMoods.map(m => (
-        <div key={m.mood_id} style={{ display: "flex", alignItems: "center", gap: "4px", flexShrink: 0 }}>
-          <div style={{ width: "9px", height: "9px", borderRadius: "2px", background: resolveMoodColor(m.color) }} />
-          <span style={{ fontSize: "10px", color: "var(--vt-text-tertiary)", whiteSpace: "nowrap" }}>{m.name}</span>
+        <div key={m.mood_id} style={{
+          display: "flex", alignItems: "center", gap: "5px", padding: "3px 9px 3px 7px",
+          borderRadius: "999px", background: "var(--vt-bg-secondary)",
+          fontSize: "10.5px", color: "var(--vt-text-secondary)", fontFamily: "'DM Sans', sans-serif",
+        }}>
+          <div style={{ width: "9px", height: "9px", borderRadius: "50%", background: resolveMoodColor(m.color) }} />
+          <span style={{ whiteSpace: "nowrap" }}>{m.name}</span>
         </div>
       ))}
     </div>

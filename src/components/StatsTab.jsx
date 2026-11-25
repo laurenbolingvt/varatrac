@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { resolveMoodColor } from "./shapes/index.jsx";
 import ExportSheet from "./ExportSheet.jsx";
+import Card from "./layout/Card.jsx";
 
 // ── SleepScatter ──────────────────────────────────────────────────────────────
 function SleepScatter({ month, sleepData }) {
@@ -61,6 +62,9 @@ function SleepScatter({ month, sleepData }) {
 //   habitData            — { [day]: [habit_id, ...] }
 //   sleepData            — { [day]: number }
 //   userMoods            — [{ mood_id, name, color }] from Supabase
+// Bar track: a softened --vt-bg-tertiary so the filled part reads on a card.
+const TRACK = "color-mix(in srgb, var(--vt-bg-tertiary) 70%, transparent)";
+
 export default function StatsTab({ month, moodData, habitData, sleepData, userMoods, habits }) {
   const [exportOpen, setExportOpen] = useState(false);
   // Build mood counts keyed by mood_id
@@ -98,64 +102,68 @@ Object.values(habitData).forEach(hs =>
   return (
     <div>
       {/* Summary cards */}
-      <div style={{ display: "grid", gridTemplateColumns: `repeat(${statCards.length}, 1fr)`, gap: "10px", marginBottom: "28px" }}>
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(${statCards.length}, 1fr)`, gap: "10px", marginBottom: "22px" }}>
         {statCards.map(s => (
-          <div key={s.label} style={{ background: "var(--vt-bg-secondary)", borderRadius: "16px", padding: "16px 10px", boxShadow: "0 2px 16px rgba(0,0,0,0.06)", textAlign: "center" }}>
-            <div style={{ fontSize: "17px", fontWeight: "600", fontFamily: "'Lora', serif", color: month.accent, marginBottom: "4px" }}>{s.val}</div>
+          <Card key={s.label} accent={month.accent} style={{ padding: "14px 6px", textAlign: "center", marginBottom: 0 }}>
+            <div style={{ fontSize: "17px", fontWeight: "600", fontFamily: "'Lora', serif", color: `color-mix(in srgb, ${month.text} var(--vt-month-text-weight), var(--vt-text-primary))`, marginBottom: "4px", fontVariantNumeric: "tabular-nums" }}>{s.val}</div>
             <div style={{ fontSize: "10px", color: "var(--vt-text-tertiary)", letterSpacing: "0.4px", textTransform: "uppercase" }}>{s.label}</div>
-          </div>
+          </Card>
         ))}
       </div>
 
       {/* Mood distribution */}
-      <h3 style={{ fontFamily: "'Lora', serif", fontSize: "14px", color: "var(--vt-text-tertiary)", fontWeight: "400", letterSpacing: "0.4px", margin: "0 0 14px" }}>Mood Distribution</h3>
+      <h3 style={{ fontFamily: "'Lora', serif", fontSize: "14px", color: "var(--vt-text-tertiary)", fontWeight: "400", letterSpacing: "0.4px", margin: "0 0 10px" }}>Mood Distribution</h3>
+      <Card accent={month.accent}>
       {userMoods.map(m => {
         const c   = counts[m.mood_id] ?? 0;
         const pct = totalMoodEntries > 0 ? (c / totalMoodEntries) * 100 : 0;
         const resolvedColor = resolveMoodColor(m.color);
         return (
-          <div key={m.mood_id} style={{ marginBottom: "12px" }}>
+          <div key={m.mood_id} style={{ marginBottom: "11px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "5px" }}>
               <span style={{ fontSize: "13px", color: "var(--vt-text-secondary)" }}>{m.name}</span>
-              <span style={{ fontSize: "12px", color: "var(--vt-text-tertiary)" }}>{c} time{c !== 1 ? "s" : ""}</span>
+              <span style={{ fontSize: "12px", color: "var(--vt-text-tertiary)", fontVariantNumeric: "tabular-nums" }}>{c} time{c !== 1 ? "s" : ""}</span>
             </div>
-            <div style={{ background: "var(--vt-bg-tertiary)", borderRadius: "6px", height: "8px", overflow: "hidden" }}>
+            <div style={{ background: TRACK, borderRadius: "6px", height: "7px", overflow: "hidden" }}>
               <div style={{ width: `${pct}%`, background: resolvedColor, borderRadius: "6px", height: "100%", transition: "width 0.7s ease" }} />
             </div>
           </div>
         );
       })}
+      </Card>
 
       {/* Sleep chart */}
-      <h3 style={{ fontFamily: "'Lora', serif", fontSize: "14px", color: "var(--vt-text-tertiary)", fontWeight: "400", letterSpacing: "0.4px", margin: "28px 0 14px" }}>Sleep This Month</h3>
-      <div style={{ background: "var(--vt-bg-secondary)", borderRadius: "16px", padding: "14px 10px", boxShadow: "0 2px 16px rgba(0,0,0,0.06)", marginBottom: "28px" }}>
+      <h3 style={{ fontFamily: "'Lora', serif", fontSize: "14px", color: "var(--vt-text-tertiary)", fontWeight: "400", letterSpacing: "0.4px", margin: "22px 0 10px" }}>Sleep This Month</h3>
+      <Card accent={month.accent} style={{ padding: "14px 10px" }}>
         <SleepScatter month={month} sleepData={sleepData} />
-      </div>
+      </Card>
 
       {/* Habit completion */}
-      <h3 style={{ fontFamily: "'Lora', serif", fontSize: "14px", color: "var(--vt-text-tertiary)", fontWeight: "400", letterSpacing: "0.4px", margin: "0 0 14px" }}>Habit Completion</h3>
+      <h3 style={{ fontFamily: "'Lora', serif", fontSize: "14px", color: "var(--vt-text-tertiary)", fontWeight: "400", letterSpacing: "0.4px", margin: "22px 0 10px" }}>Habit Completion</h3>
+      <Card accent={month.accent}>
       {habits.map(h => {
         const c   = hCounts[h.habit_id] ?? 0;
         const pct = (c / month.days) * 100;
         return (
-          <div key={h.habit_id} style={{ marginBottom: "12px" }}>
+          <div key={h.habit_id} style={{ marginBottom: "11px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "5px" }}>
               <span style={{ fontSize: "13px", color: "var(--vt-text-secondary)" }}>{h.icon && `${h.icon} `}{h.name}</span>
-              <span style={{ fontSize: "12px", color: "var(--vt-text-tertiary)" }}>{c}/{month.days}</span>
+              <span style={{ fontSize: "12px", color: "var(--vt-text-tertiary)", fontVariantNumeric: "tabular-nums" }}>{c}/{month.days}</span>
             </div>
-            <div style={{ background: "var(--vt-bg-tertiary)", borderRadius: "6px", height: "8px", overflow: "hidden" }}>
+            <div style={{ background: TRACK, borderRadius: "6px", height: "7px", overflow: "hidden" }}>
               <div style={{ width: `${pct}%`, background: month.accent, borderRadius: "6px", height: "100%", transition: "width 0.7s ease", opacity: 0.75 }} />
             </div>
           </div>
         );
       })}
+      </Card>
 
       {/* Export */}
-      <div style={{ borderTop: "1px solid var(--vt-border)", marginTop: "28px", paddingTop: "16px" }}>
+      <div style={{ marginTop: "6px" }}>
         <button onClick={() => setExportOpen(true)} style={{
           width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px",
-          padding: "12px 14px", borderRadius: "12px", border: "1.5px solid var(--vt-border)",
-          background: "var(--vt-bg-secondary)", color: "var(--vt-text-primary)", cursor: "pointer",
+          padding: "13px 14px", borderRadius: "14px", border: "1px dashed var(--vt-border-strong)",
+          background: "transparent", color: "var(--vt-text-primary)", cursor: "pointer",
           fontFamily: "'DM Sans', sans-serif", textAlign: "left",
         }}>
           <span style={{ fontSize: "13px", fontWeight: 600 }}>Export data</span>

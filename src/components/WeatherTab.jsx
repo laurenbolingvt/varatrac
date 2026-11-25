@@ -2,17 +2,46 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { buildDaySlots, getSeason, canGenerateReport } from "../data/weatherContent";
 import { supabase } from "../supabase.js";
 
+// Stars only exist in dark mode. Inline styles can't carry a media query, so this
+// is a <style> block (same precedent as the keyframes below).
+const SKY_CSS = `
+@media (prefers-color-scheme: dark) {
+  .vt-sky::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-size: 260px 260px; /* the sky is tall, so tile the stars */
+    background-image:
+      radial-gradient(1px 1px at 12% 6%,  rgba(255,255,255,.55), transparent),
+      radial-gradient(1.5px 1.5px at 84% 11%, rgba(255,255,255,.65), transparent),
+      radial-gradient(1px 1px at 47% 3%,  rgba(255,255,255,.45), transparent),
+      radial-gradient(1px 1px at 68% 34%, rgba(255,255,255,.4),  transparent),
+      radial-gradient(1px 1px at 26% 48%, rgba(255,255,255,.35), transparent),
+      radial-gradient(1.5px 1.5px at 93% 61%, rgba(255,255,255,.5), transparent),
+      radial-gradient(1px 1px at 8% 72%,  rgba(255,255,255,.3),  transparent),
+      radial-gradient(1px 1px at 55% 88%, rgba(255,255,255,.4),  transparent),
+      radial-gradient(1px 1px at 38% 66%, rgba(255,255,255,.3),  transparent);
+  }
+}`;
+
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
 const S = {
-  wrap: { minHeight: "100vh", background: "var(--vt-bg)", paddingBottom: 120 },
+  // Full-bleed sky: pale by day, night sky (with stars, see SKY_CSS) in dark mode.
+  wrap: {
+    position: "relative", overflow: "hidden",
+    background: "linear-gradient(180deg, var(--vt-weather-bg), var(--vt-weather-surface))",
+    borderTop: "1px solid var(--vt-weather-border)",
+    borderBottom: "1px solid var(--vt-weather-border)",
+    paddingBottom: 24,
+  },
+  // Content is capped and centred; sits above the stars.
+  inner: { position: "relative", maxWidth: 720, margin: "0 auto" },
   header: {
     padding: "28px 20px 16px", borderBottom: "1px solid var(--vt-weather-border)",
     display: "flex", alignItems: "flex-start", justifyContent: "space-between",
   },
   eyebrow: {
     fontSize: 10, fontWeight: 600, letterSpacing: "0.15em",
-    textTransform: "uppercase", color: "var(--vt-accent)", marginBottom: 3,
+    textTransform: "uppercase", color: "var(--vt-weather-eyebrow)", marginBottom: 3,
   },
   title: {
     fontFamily: "'Lora', serif", fontStyle: "italic", fontSize: 22,
@@ -31,7 +60,7 @@ const S = {
   },
   card: (answered) => ({
     margin: "0 14px 10px",
-    background: "var(--vt-surface)",
+    background: "var(--vt-weather-card)",
     border: `1px solid ${answered ? "rgba(200,169,110,0.35)" : "var(--vt-weather-border)"}`,
     borderRadius: 14, overflow: "visible", transition: "border-color 0.3s",
   }),
@@ -39,7 +68,7 @@ const S = {
   qIcon: { fontSize: 18, flexShrink: 0, width: 30, marginTop: 2, textAlign: "center" },
   qLabel: {
     fontSize: 9.5, fontWeight: 600, letterSpacing: "0.12em",
-    textTransform: "uppercase", color: "var(--vt-accent)", marginBottom: 2,
+    textTransform: "uppercase", color: "var(--vt-weather-eyebrow)", marginBottom: 2,
     display: "flex", alignItems: "center", gap: 5,
   },
   qCheck: {
@@ -51,28 +80,28 @@ const S = {
   },
   qQuestion: {
     fontFamily: "'Lora', serif", fontStyle: "italic", fontSize: 13,
-    color: "var(--vt-text-secondary)", lineHeight: 1.4,
+    color: "var(--vt-weather-muted)", lineHeight: 1.4,
   },
   optGrid: { padding: "0 12px 10px", display: "flex", flexWrap: "wrap", gap: 7 },
   optBtn: (sel) => ({
     padding: "6px 12px",
-    background: sel ? "rgba(200,169,110,0.16)" : "var(--vt-bg)",
-    border: `1px solid ${sel ? "var(--vt-accent)" : "var(--vt-border)"}`,
+    background: sel ? "var(--vt-weather-select-bg)" : "transparent",
+    border: `1px solid ${sel ? "var(--vt-accent)" : "var(--vt-weather-border)"}`,
     borderRadius: 20, cursor: "pointer",
     fontFamily: "'DM Sans', sans-serif", fontSize: 12,
     fontWeight: sel ? 500 : 400,
-    color: "var(--vt-text)",
+    color: sel ? "var(--vt-weather-select-text)" : "var(--vt-weather-text)",
     transform: sel ? "scale(1.04)" : "scale(1)",
     transition: "transform 0.18s cubic-bezier(0.34,1.56,0.64,1), background 0.2s ease, border-color 0.2s ease",
     userSelect: "none",
   }),
   freeTextWrap: { padding: "0 12px 12px" },
   freeToggle: {
-    fontSize: 11, color: "var(--vt-text-secondary)", cursor: "pointer",
+    fontSize: 11, color: "var(--vt-weather-muted)", cursor: "pointer",
     display: "flex", alignItems: "center", gap: 5, userSelect: "none",
   },
   textarea: {
-    marginTop: 7, width: "100%", background: "var(--vt-surface)",
+    marginTop: 7, width: "100%", background: "var(--vt-weather-surface)",
     border: "1px solid var(--vt-weather-border)", borderRadius: 8, padding: "9px 11px",
     fontFamily: "'Lora', serif", fontStyle: "italic", fontSize: 13,
     color: "var(--vt-weather-muted)", resize: "none", outline: "none", minHeight: 56,
@@ -91,7 +120,7 @@ const S = {
   hint: { textAlign: "center", fontSize: 11, color: "var(--vt-weather-muted)", marginTop: 7 },
   reportSection: { margin: "0 14px", animation: "vtFadeUp 0.5s ease forwards" },
   reportCard: {
-    background: "var(--vt-surface)", border: "1px solid var(--vt-weather-border)",
+    background: "var(--vt-weather-surface)", border: "1px solid var(--vt-weather-border)",
     borderRadius: 16, overflow: "hidden",
   },
   reportHeader: {
@@ -100,7 +129,7 @@ const S = {
   },
   reportEyebrow: {
     fontSize: 9, fontWeight: 600, letterSpacing: "0.18em",
-    textTransform: "uppercase", color: "var(--vt-accent)", marginBottom: 3,
+    textTransform: "uppercase", color: "var(--vt-weather-eyebrow)", marginBottom: 3,
   },
   reportTitle: { fontFamily: "'Lora', serif", fontWeight: 400, fontSize: 14, color: "var(--vt-weather-text)" },
   reportBody: { padding: "16px 18px 18px" },
@@ -113,13 +142,13 @@ const S = {
     display: "flex", flexWrap: "wrap", gap: 6,
   },
   chip: {
-    fontSize: 11, padding: "3px 9px", background: "var(--vt-surface)",
+    fontSize: 11, padding: "3px 9px", background: "var(--vt-weather-surface)",
     border: "1px solid var(--vt-weather-border)", borderRadius: 14, color: "var(--vt-weather-muted)",
     display: "flex", alignItems: "center", gap: 4,
   },
   actionsRow: { padding: "0 18px 16px", display: "flex", gap: 8 },
   actionBtn: {
-    flex: 1, padding: 10, background: "var(--vt-surface)",
+    flex: 1, padding: 10, background: "var(--vt-weather-surface)",
     border: "1px solid var(--vt-weather-border)", borderRadius: 8,
     fontFamily: "'DM Sans', sans-serif", fontSize: 12,
     color: "var(--vt-weather-muted)", cursor: "pointer", textAlign: "center",
@@ -129,7 +158,7 @@ const S = {
     display: "flex", alignItems: "center", justifyContent: "center", zIndex: 200, padding: 24,
   },
   overlayCard: {
-    background: "var(--vt-surface)", border: "1px solid var(--vt-weather-border)",
+    background: "var(--vt-weather-surface)", border: "1px solid var(--vt-weather-border)",
     borderRadius: 16, padding: "28px 24px", maxWidth: 320, width: "100%",
   },
   overlayTitle: {
@@ -163,7 +192,7 @@ function LimitNotice({ count }) {
       background: "rgba(212,168,83,0.10)",
       border: "1px solid rgba(212,168,83,0.30)",
       borderRadius: 10, fontSize: 12,
-      color: "var(--vt-accent)", lineHeight: 1.5,
+      color: "var(--vt-weather-eyebrow)", lineHeight: 1.5,
     }}>
       <span style={{ flexShrink: 0, marginTop: 1 }}>◈</span>
       <span style={{ flex: 1 }}>
@@ -190,7 +219,7 @@ function LoadingState() {
       margin: "0 14px 10px",
       display: "flex", flexDirection: "column", alignItems: "center",
       justifyContent: "center", gap: 14, padding: "28px 20px",
-      background: "var(--vt-surface)",
+      background: "var(--vt-weather-card)",
       border: "1px solid var(--vt-weather-border)", borderRadius: 14,
     }}>
       <div style={{ width: 36, height: 36, position: "relative" }}>
@@ -412,7 +441,9 @@ export default function WeatherTab({ year, month, day, dayData, onSave }) {
 
   // ─── Render ───────────────────────────────────────────────────────────────
   return (
-    <div style={S.wrap}>
+    <div className="vt-sky" style={S.wrap}>
+      <div style={S.inner}>
+      <style>{SKY_CSS}</style>
       <style>{`
         @keyframes vtFadeUp { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }
         @keyframes vtCheckPop { from { transform:scale(0); opacity:0; } to { transform:scale(1); opacity:1; } }
@@ -575,6 +606,7 @@ export default function WeatherTab({ year, month, day, dayData, onSave }) {
         </div>
       )}
 
+      </div>
     </div>
   );
 }

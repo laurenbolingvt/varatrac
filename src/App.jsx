@@ -11,7 +11,7 @@ import ResetPasswordScreen from "./components/ResetPasswordScreen.jsx";
 import AppNav from "./components/layout/AppNav.jsx";
 import PageHeader from "./components/layout/PageHeader.jsx";
 import TabBar from "./components/layout/TabBar.jsx";
-import MoodLegend from "./components/layout/MoodLegend.jsx";
+import { SHAPES } from "./components/shapes/index.jsx";
 import Toast from "./components/layout/Toast.jsx";
 import MoodTab     from "./components/MoodTab.jsx";
 import MoodDrawer  from "./components/MoodDrawer.jsx";
@@ -68,9 +68,16 @@ export default function App() {
 
   // ── Render guards ──────────────────────────────────────────────────────────
   if (currentUser === undefined) {
+    const Shape = SHAPES[month.shape];
     return (
-      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "DM Sans, sans-serif", color: "var(--vt-text-tertiary)", fontSize: "14px" }}>
-        Loading…
+      <div role="status" aria-label="Loading" style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--vt-bg-primary)" }}>
+        <style>{`
+          @keyframes vtBreathe { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.9; } }
+          @media (prefers-reduced-motion: reduce) { .vt-breathe { animation: none !important; opacity: 0.7 !important; } }
+        `}</style>
+        <div className="vt-breathe" style={{ animation: "vtBreathe 1.8s ease-in-out infinite" }}>
+          <Shape filled={false} fillColor={month.accent} accent={month.accent} size={44} />
+        </div>
       </div>
     );
   }
@@ -85,22 +92,21 @@ export default function App() {
   return (
     <div style={{
       minHeight: "100vh",
-      background: `radial-gradient(ellipse at 20% 10%, color-mix(in srgb, ${month.bg} 18%, transparent), transparent 55%), radial-gradient(ellipse at 80% 90%, color-mix(in srgb, ${month.bg} 18%, transparent), transparent 55%), var(--vt-bg-primary)`,
+      // Accent glow: the old month.bg tint turned muddy grey in dark mode.
+      background: `radial-gradient(ellipse at 15% 0%, color-mix(in srgb, ${month.accent} var(--vt-glow-a), transparent), transparent 50%), radial-gradient(ellipse at 90% 100%, color-mix(in srgb, ${month.accent} var(--vt-glow-b), transparent), transparent 55%), var(--vt-bg-primary)`,
       fontFamily: "'DM Sans', sans-serif",
       color: "var(--vt-text-primary)",
       transition: "background 0.6s ease",
-      paddingBottom: "72px",
+      paddingBottom: "calc(88px + env(safe-area-inset-bottom, 0px))",   // room for the fixed tab bar
     }}>
       <AppNav
-        year={year} monthIdx={monthIdx} accent={month.accent}
+        year={year} monthIdx={monthIdx} accent={month.accent} email={currentUser.email}
         onYearChange={setYear} onMonthChange={setMonthIdx}
         onAccount={() => setAccountOpen(true)}
         onSignOut={() => supabase.auth.signOut()}
       />
 
       <PageHeader month={month} year={year} logged={Object.keys(entries.moodData).length} />
-
-      <TabBar tab={tab} onTabChange={setTab} accent={month.accent} showWeather={isCurrentMonth} />
 
       <div style={{ padding: "0 14px", maxWidth: "720px", margin: "0 auto" }}>
         {tab === "mood" && (
@@ -135,16 +141,6 @@ export default function App() {
             onOpenEntry={setOpenEntry}
           />
         )}
-        {tab === "weather" && isCurrentMonth && (
-          <WeatherTab
-            year={year}
-            month={monthIdx + 1}
-            day={openWeatherDay}
-            dayData={{ weather_report: entries.weatherData[openWeatherDay] || null }}
-            onSave={(fields) => entries.saveWeather(openWeatherDay, fields.weather_report)}
-            currentUser={currentUser}
-          />
-        )}
         {tab === "stats" && (
           <StatsTab
             month={month}
@@ -155,7 +151,19 @@ export default function App() {
         )}
       </div>
 
-      {tab !== "journal" && <MoodLegend userMoods={userMoods} />}
+      {/* Weather is full-bleed, so it renders outside the padded, width-capped column. */}
+      {tab === "weather" && isCurrentMonth && (
+        <WeatherTab
+          year={year}
+          month={monthIdx + 1}
+          day={openWeatherDay}
+          dayData={{ weather_report: entries.weatherData[openWeatherDay] || null }}
+          onSave={(fields) => entries.saveWeather(openWeatherDay, fields.weather_report)}
+          currentUser={currentUser}
+        />
+      )}
+
+      <TabBar tab={tab} onTabChange={setTab} accent={month.accent} textColor={month.text} showWeather={isCurrentMonth} />
 
       {openEntry && (
         <JournalEntry

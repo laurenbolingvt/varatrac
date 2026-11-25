@@ -197,7 +197,11 @@ export default function JournalTab({ month, monthIdx, year, journalData, moodDat
 
   return (
     <div>
-      <style>{`.jday:hover { background: var(--vt-bg-secondary) !important; transform: scale(1.02); } .jday { transition: all 0.12s ease; }`}</style>
+      <style>{`
+        .jday:hover { transform: translateY(-1px) scale(1.02); box-shadow: 0 4px 12px color-mix(in srgb, var(--jday-accent) 18%, transparent) !important; }
+        .jday { transition: all 0.12s ease; }
+        @media (prefers-reduced-motion: reduce) { .jday { transition: none; } .jday:hover { transform: none; } }
+      `}</style>
 
       {/* Day-of-week headers */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", marginBottom: "6px" }}>
@@ -219,12 +223,23 @@ export default function JournalTab({ month, monthIdx, year, journalData, moodDat
 
           return (
             <div key={day} className="jday" onClick={() => onOpenEntry(day)} style={{
+              "--jday-accent": month.accent,
               borderRadius: "12px", padding: "8px 6px 7px", cursor: "pointer", minHeight: "72px",
-              border: isToday ? `1.5px solid ${month.accent}55` : hasEntry ? `1.5px solid ${month.accent}22` : `1.5px solid var(--vt-border)`,
-              background: hasEntry ? `${month.accent}08` : isToday ? `${month.accent}0A` : "transparent",
+              border: isToday
+                ? `1.5px solid ${month.accent}`
+                : hasEntry
+                  ? `1px solid color-mix(in srgb, ${month.accent} 28%, transparent)`
+                  : "1px solid color-mix(in srgb, var(--vt-border) 70%, transparent)",
+              background: hasEntry ? `color-mix(in srgb, ${month.accent} 9%, var(--vt-surface))` : "var(--vt-surface)",
+              boxShadow: "0 1px 2px rgba(0,0,0,0.03)",
               display: "flex", flexDirection: "column", gap: "4px",
             }}>
-              <div style={{ fontSize: "12px", fontWeight: isToday ? "600" : "400", color: isToday ? month.accent : hasEntry ? month.text : "var(--vt-text-tertiary)", lineHeight: 1 }}>{day}</div>
+              <div style={{
+                fontSize: "12px", fontWeight: isToday ? "600" : "400", lineHeight: 1,
+                color: isToday ? month.accent
+                  : hasEntry ? `color-mix(in srgb, ${month.text} var(--vt-month-text-weight), var(--vt-text-primary))`
+                  : "var(--vt-text-tertiary)",
+              }}>{day}</div>
               {dayMoods.length > 0 && (
                 <div style={{ display: "flex", gap: "2px", flexWrap: "wrap" }}>
                   {dayMoods.map(m => (
@@ -235,7 +250,6 @@ export default function JournalTab({ month, monthIdx, year, journalData, moodDat
               {preview && (
                 <p style={{ margin: 0, fontSize: "9px", color: "var(--vt-text-tertiary)", lineHeight: "1.4", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", fontFamily: "'Lora', serif", fontStyle: "italic" }}>{preview}</p>
               )}
-              {!hasEntry && <div style={{ marginTop: "auto", fontSize: "14px", opacity: 0.15, textAlign: "right" }}>✏️</div>}
             </div>
           );
         })}

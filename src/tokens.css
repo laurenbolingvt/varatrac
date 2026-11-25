@@ -11,11 +11,20 @@
   --vt-bg-primary:    #F6F4F0;
   --vt-bg-secondary:  #EAE7E0;
   --vt-bg-tertiary:   #D8D4CC;
+  --vt-surface:       #FCFBF8;   /* cards (Guide 11) */
+
+  /* How much of a month's own text colour shows. 100% in light; 0% in dark,
+     where month.text is unreadable (1.3–2.3:1). Use as:
+     color-mix(in srgb, <month.text> var(--vt-month-text-weight), var(--vt-text-primary)) */
+  --vt-month-text-weight: 100%;
+  /* Strength of the month-accent glow behind the page (top-left / bottom-right). */
+  --vt-glow-a: 16%;
+  --vt-glow-b: 12%;
 
   /* Text */
   --vt-text-primary:   #2A2825;
   --vt-text-secondary: #5A5550;
-  --vt-text-tertiary:  #9A9590;
+  --vt-text-tertiary:  #8A8580;   /* was #9A9590 — 2.7:1; now 3.3:1 on the page bg */
 
   /* Borders */
   --vt-border:         #D8D4CC;
@@ -34,12 +43,18 @@
   --vt-mood-foggy:     #8BADC0;
   --vt-mood-stormy:    #2E3A5C;
 
-  /* Internal Weather — always dark regardless of system preference */
-  --vt-weather-bg:      #1C1F2E;
-  --vt-weather-surface: #2E3A5C;
-  --vt-weather-text:    #D4E4F0;
-  --vt-weather-muted:   #8BADC0;
-  --vt-weather-border:  #3A4A60;
+  /* Internal Weather — follows the theme (Guide 11; was always dark).
+     Light = pale sky, dark = night sky. The four -card/-select/-eyebrow tokens
+     exist because amber text fails contrast on a light sky. */
+  --vt-weather-bg:      #E8EEF4;
+  --vt-weather-surface: #F6F4F0;
+  --vt-weather-text:    #2A2825;
+  --vt-weather-muted:   #5A6A80;
+  --vt-weather-border:  #D3DAE2;
+  --vt-weather-card:        #FCFBF8;
+  --vt-weather-select-bg:   rgba(200,169,110,0.24);
+  --vt-weather-select-text: #7A5A1C;
+  --vt-weather-eyebrow:     #8A6A2A;
 
   /* Journal */
   --vt-journal-bg:      #F6F4F0;
@@ -64,10 +79,14 @@
     --vt-bg-primary:    #1C1F2E;
     --vt-bg-secondary:  #252A3A;
     --vt-bg-tertiary:   #2E3A5C;
+    --vt-surface:       #232839;
+    --vt-month-text-weight: 0%;
+    --vt-glow-a: 14%;
+    --vt-glow-b: 10%;
 
     --vt-text-primary:   #E8EAF0;
     --vt-text-secondary: #A0AABC;
-    --vt-text-tertiary:  #607088;
+    --vt-text-tertiary:  #7A8AA2;   /* was #607088 — 3.3:1; now 4.7:1 */
 
     --vt-border:         #3A4A60;
     --vt-border-strong:  #4A6080;
@@ -85,12 +104,16 @@
     --vt-mood-foggy:     #4A6080;
     --vt-mood-stormy:    #D4E4F0;
 
-    /* Weather world deepens slightly in dark mode */
+    /* Weather: night sky */
     --vt-weather-bg:      #13151F;
     --vt-weather-surface: #1C1F2E;
     --vt-weather-text:    #D4E4F0;
     --vt-weather-muted:   #8BADC0;
     --vt-weather-border:  #2E3A5C;
+    --vt-weather-card:        color-mix(in srgb, #13151F 60%, transparent);
+    --vt-weather-select-bg:   rgba(200,169,110,0.16);
+    --vt-weather-select-text: #C8A96E;
+    --vt-weather-eyebrow:     #C8A96E;
 
     /* Journal */
     --vt-journal-bg:      #1C1F2E;

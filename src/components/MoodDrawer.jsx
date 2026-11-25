@@ -179,7 +179,7 @@ export default function MoodDrawer({ isOpen, onClose, userMoods, onSave }) {
       <div onClick={handleDismiss} style={{
         position: "fixed", inset: 0,
         background: "rgba(0,0,0,0.6)",
-        zIndex: 40,
+        zIndex: 110,   // above the fixed tab bar (z-index 50)
       }} />
 
       {/* Drawer */}
@@ -192,7 +192,7 @@ export default function MoodDrawer({ isOpen, onClose, userMoods, onSave }) {
         borderRadius: "20px 20px 0 0",
         border: "1px solid var(--vt-border)",
         borderBottom: "none",
-        zIndex: 41,
+        zIndex: 111,
         display: "flex", flexDirection: "column",
         overflow: "visible",
       }}>

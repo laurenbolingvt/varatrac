@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { SHAPES, CLASSIC_KEYS, STICKER_KEYS, shapeLabel, resolveMoodColor } from "./shapes/index.jsx";
+import Card from "./layout/Card.jsx";
+import MoodLegend from "./layout/MoodLegend.jsx";
 
 // ── Animation keyframes ───────────────────────────────────────────────────────
 const ANIM = `
@@ -316,6 +318,7 @@ export default function MoodTab({
     <div>
       <style>{ANIM}</style>
 
+      <Card accent={month.accent}>
       {/* Tab header */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "14px" }}>
         <button
@@ -401,6 +404,9 @@ export default function MoodTab({
           );
         })}
       </div>
+
+      <MoodLegend userMoods={userMoods} />
+      </Card>
 
       {/* Mood picker popover */}
       {picker && (

@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Varatrac — shell + tabs polish prototype (v3, approved)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --vt-bg-primary:#F6F4F0; --vt-bg-secondary:#EAE7E0; --vt-bg-tertiary:#D8D4CC;
+    --vt-text-primary:#2A2825; --vt-text-secondary:#5A5550; --vt-text-tertiary:#8A8580;
+    --vt-border:#D8D4CC; --vt-border-strong:#C0BCBA;
+    --vt-surface:#FCFBF8;            /* NEW token: card surface */
+    --vt-weather-bg:#E8EEF4; --vt-weather-surface:#F6F4F0; --vt-weather-text:#2A2825; --vt-weather-muted:#5A6A80; --vt-weather-border:#D3DAE2;
+    --wx-q:#FCFBF8; --wx-sel-bg:rgba(200,169,110,.24); --wx-sel-fg:#7A5A1C; --wx-eyebrow:#8A6A2A;
+    --vt-accent:#C8A96E;
+    --page:#E4E1DA;
+  }
+  [data-theme="dark"] {
+    --vt-bg-primary:#1C1F2E; --vt-bg-secondary:#252A3A; --vt-bg-tertiary:#2E3A5C;
+    --vt-text-primary:#E8EAF0; --vt-text-secondary:#A0AABC; --vt-text-tertiary:#7A8AA2;
+    --vt-border:#3A4A60; --vt-border-strong:#4A6080;
+    --vt-surface:#232839;
+    --vt-weather-bg:#13151F; --vt-weather-surface:#1C1F2E; --vt-weather-text:#D4E4F0; --vt-weather-muted:#8BADC0; --vt-weather-border:#2E3A5C;
+    --wx-q:color-mix(in srgb,#13151F 60%,transparent); --wx-sel-bg:rgba(200,169,110,.16); --wx-sel-fg:#C8A96E; --wx-eyebrow:#C8A96E;
+    --page:#0E1018;
+  }
+  body { font-family:'DM Sans',sans-serif; background:var(--page); color:var(--vt-text-primary); min-height:100vh; -webkit-font-smoothing:antialiased; transition:background .3s; }
+  .stage { display:grid; grid-template-columns:minmax(250px,310px) 1fr; gap:28px; max-width:1020px; margin:0 auto; padding:28px 20px 60px; align-items:start; }
+  @media (max-width:780px){ .stage{grid-template-columns:1fr;} }
+
+  /* ── control panel ── */
+  .panel { background:var(--vt-surface); border:1px solid var(--vt-border); border-radius:16px; padding:18px; position:sticky; top:20px; max-height:calc(100vh - 40px); overflow-y:auto; }
+  .panel h2 { font-family:'Lora',serif; font-size:20px; margin-bottom:4px; }
+  .panel p.lede { font-size:12.5px; color:var(--vt-text-secondary); line-height:1.5; margin-bottom:14px; }
+  .group { margin-bottom:12px; }
+  .group > label, .lbl { display:block; font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--vt-text-tertiary); margin-bottom:6px; }
+  .seg { display:flex; background:var(--vt-bg-secondary); border-radius:999px; padding:3px; gap:2px; }
+  .seg button { flex:1; border:none; background:transparent; padding:6px 8px; border-radius:999px; font:500 12px 'DM Sans',sans-serif; color:var(--vt-text-secondary); cursor:pointer; }
+  .seg button.on { background:var(--vt-surface); color:var(--vt-text-primary); box-shadow:0 1px 3px rgba(0,0,0,.15); }
+  .changes { font-size:12px; line-height:1.5; color:var(--vt-text-secondary); padding-left:16px; }
+  .changes li { margin-bottom:5px; } .changes b { color:var(--vt-text-primary); font-weight:500; }
+  .decide { margin-top:14px; padding:12px; border-radius:12px; background:color-mix(in srgb,#C8A96E 16%,transparent); border:1px solid color-mix(in srgb,#C8A96E 45%,transparent); font-size:12px; line-height:1.5; }
+  .decide h3 { font-size:12px; margin-bottom:6px; } .decide ol { padding-left:16px; } .decide li { margin-bottom:5px; }
+  code { font-size:11px; background:var(--vt-bg-secondary); padding:1px 4px; border-radius:4px; }
+
+  /* ── phone ── */
+  .phone { width:390px; max-width:100%; margin:0 auto; height:800px; border-radius:38px; border:10px solid #111; overflow:hidden; position:relative; display:flex; flex-direction:column; box-shadow:0 20px 50px rgba(0,0,0,.25); background:var(--vt-bg-primary); }
+  .app { flex:1; overflow-y:auto; scrollbar-width:none; transition:background .6s; }
+  .app::-webkit-scrollbar { display:none; }
+  .app-in { padding-bottom:22px; min-height:100%; }
+  .content { padding:0 14px; }
+  .dock { flex-shrink:0; }
+  .sec-h { font:400 14px 'Lora',serif; color:var(--vt-text-tertiary); letter-spacing:.4px; margin:0 0 10px; }
+
+  /* ═════ BEFORE ═════ */
+  .b-year { display:flex; align-items:center; justify-content:center; gap:12px; padding:14px 14px 0; }
+  .b-year button { background:none; border:none; cursor:pointer; font-size:16px; color:var(--vt-text-tertiary); padding:4px 8px; }
+  .b-year span { font-size:13px; font-weight:500; color:var(--vt-text-tertiary); letter-spacing:.08em; min-width:36px; text-align:center; }
+  .b-months { display:flex; gap:2px; padding:14px 14px 0; overflow-x:auto; scrollbar-width:none; }
+  .b-months button { padding:6px 13px; border-radius:20px; border:none; background:transparent; color:var(--vt-text-tertiary); font:400 13px 'DM Sans',sans-serif; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+  .b-months button.on { color:#fff; font-weight:500; } .b-months .quiet { font-size:12px; }
+  .b-head { padding:18px 24px 8px; text-align:center; }
+  .b-head .glyph { display:flex; justify-content:center; margin-bottom:6px; opacity:.5; }
+  .b-head h1 { font:600 clamp(26px,5.5vw,40px) 'Lora',serif; margin:0 0 4px; letter-spacing:-.5px; }
+  .b-head p { color:var(--vt-text-tertiary); font-size:12px; }
+  .b-tabs { display:flex; justify-content:center; padding:10px 24px 18px; }
+  .b-tabs button { padding:8px 14px; border:1.5px solid var(--vt-border); background:var(--vt-bg-primary); color:var(--vt-text-tertiary); font:500 12px 'DM Sans',sans-serif; cursor:pointer; text-transform:capitalize; margin-left:-1.5px; }
+  .b-tabs button:first-child{border-radius:20px 0 0 20px;margin-left:0} .b-tabs button:last-child{border-radius:0 20px 20px 0}
+  .b-tabs button.on { color:#fff; }
+  .b-legend { background:var(--vt-bg-primary); border-top:1px solid var(--vt-border); padding:10px 14px; display:flex; justify-content:center; gap:8px; overflow-x:auto; scrollbar-width:none; }
+  .b-legend div { display:flex; align-items:center; gap:4px; flex-shrink:0; font-size:10px; color:var(--vt-text-tertiary); }
+  .b-legend i { width:9px; height:9px; border-radius:2px; display:block; }
+
+  /* ═════ AFTER shell ═════ */
+  .a-top { display:flex; align-items:center; justify-content:space-between; padding:14px 16px 0; }
+  .a-year { display:flex; align-items:center; gap:2px; background:var(--vt-bg-secondary); border-radius:999px; padding:2px; }
+  .a-year button { width:28px; height:28px; border:none; background:transparent; border-radius:999px; color:var(--vt-text-secondary); font-size:15px; cursor:pointer; }
+  .a-year button:hover { background:var(--vt-bg-tertiary); }
+  .a-year span { font-size:13px; font-weight:500; letter-spacing:.04em; padding:0 6px; font-variant-numeric:tabular-nums; }
+  .a-me { position:relative; }
+  .a-avatar { width:32px; height:32px; border-radius:50%; border:1.5px solid var(--vt-border-strong); background:var(--vt-surface); color:var(--vt-text-secondary); font:500 13px 'Lora',serif; cursor:pointer; }
+  .a-menu { position:absolute; right:0; top:40px; background:var(--vt-surface); border:1px solid var(--vt-border); border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,.18); min-width:140px; padding:4px; z-index:20; display:none; }
+  .a-menu.open { display:block; animation:pop .15s ease; }
+  .a-menu button { display:block; width:100%; text-align:left; border:none; background:none; padding:9px 12px; border-radius:8px; font:400 13px 'DM Sans',sans-serif; color:var(--vt-text-primary); cursor:pointer; }
+  .a-menu button:hover { background:var(--vt-bg-secondary); }
+  @keyframes pop { from{opacity:0;transform:translateY(-4px) scale(.98)} to{opacity:1;transform:none} }
+  .a-monthwrap { position:relative; margin-top:12px; }
+  .a-monthwrap::before,.a-monthwrap::after { content:""; position:absolute; top:0; bottom:0; width:22px; z-index:2; pointer-events:none; }
+  .a-monthwrap::before { left:0; background:linear-gradient(90deg,var(--vt-bg-primary),transparent); }
+  .a-monthwrap::after { right:0; background:linear-gradient(270deg,var(--vt-bg-primary),transparent); }
+  .a-months { display:flex; gap:4px; padding:4px 16px 8px; overflow-x:auto; scrollbar-width:none; scroll-snap-type:x proximity; }
+  .a-months button { scroll-snap-align:center; padding:6px 13px; border-radius:999px; border:none; background:transparent; color:var(--vt-text-tertiary); font:400 13px 'DM Sans',sans-serif; cursor:pointer; white-space:nowrap; flex-shrink:0; transition:all .2s; }
+  .a-months button.on { font-weight:500; box-shadow:0 2px 8px color-mix(in srgb,var(--acc) 35%,transparent); }
+  .a-head { padding:10px 24px 18px; text-align:center; }
+  .a-halo { width:64px; height:64px; margin:0 auto 10px; border-radius:50%; display:grid; place-items:center; position:relative; background:radial-gradient(circle at 35% 30%, color-mix(in srgb,var(--acc) 26%,transparent), color-mix(in srgb,var(--acc) 8%,transparent) 70%); }
+  .a-halo::after { content:""; position:absolute; inset:-5px; border-radius:50%; border:1px dashed color-mix(in srgb,var(--acc) 40%,transparent); }
+  .a-head h1 { font:600 clamp(28px,6vw,38px) 'Lora',serif; letter-spacing:-.5px; margin-bottom:10px; }
+  .a-progress { display:flex; align-items:center; gap:10px; max-width:230px; margin:0 auto; }
+  .a-track { flex:1; height:4px; border-radius:4px; background:color-mix(in srgb,var(--acc) 18%,transparent); overflow:hidden; }
+  .a-fill { height:100%; border-radius:4px; background:var(--acc); transition:width .6s; }
+  .a-progress small { font-size:11px; color:var(--vt-text-tertiary); white-space:nowrap; font-variant-numeric:tabular-nums; }
+
+  /* bottom tab bar */
+  .a-nav { display:flex; padding:6px 6px calc(8px + env(safe-area-inset-bottom,0px)); background:color-mix(in srgb,var(--vt-bg-primary) 84%,transparent); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); border-top:1px solid color-mix(in srgb,var(--vt-border) 70%,transparent); }
+  .a-nav button { flex:1; border:none; background:none; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; color:var(--vt-text-tertiary); font:500 10px 'DM Sans',sans-serif; text-transform:capitalize; padding:2px 0; transition:color .2s; }
+  .a-nav .ic { width:46px; height:28px; border-radius:14px; display:grid; place-items:center; transition:background .25s, transform .2s; }
+  .a-nav button:active .ic { transform:scale(.92); }
+  .a-nav button.on { color:var(--acc); }
+  .a-nav button.on .ic { background:color-mix(in srgb,var(--acc) 17%,transparent); }
+  .a-nav svg { fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+
+  /* ═════ cards (After) / flat (Before) ═════ */
+  .card { background:var(--vt-surface); border:1px solid color-mix(in srgb,var(--vt-border) 70%,transparent); border-radius:16px; padding:14px; margin-bottom:14px; box-shadow:0 1px 2px rgba(0,0,0,.04), 0 6px 20px color-mix(in srgb,var(--acc) 8%,transparent); }
+  .before .card { background:transparent; border:none; box-shadow:none; padding:0; border-radius:0; }
+  .kicker { font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--vt-text-tertiary); margin-bottom:10px; display:flex; justify-content:space-between; }
+  .before .kicker, .before .card-only { display:none; }
+  .after .before-only { display:none; }
+  .grid7 { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+  .cell { aspect-ratio:1; border-radius:10px; overflow:hidden; display:flex; flex-direction:column; position:relative; background:color-mix(in srgb,var(--vt-bg-secondary) 80%,transparent); font-size:9px; color:var(--vt-text-tertiary); }
+  .before .cell { border-radius:8px; border:1px solid var(--vt-border); background:var(--vt-bg-secondary); }
+  .cell.today { box-shadow:0 0 0 2px var(--vt-surface), 0 0 0 4px var(--acc); }
+  .before .cell.today { box-shadow:0 0 0 2px var(--acc); }
+  .cell .n { position:absolute; top:3px; left:5px; z-index:2; }
+  .cell.filled .n { color:rgba(255,255,255,.95); text-shadow:0 0 3px rgba(0,0,0,.45); }
+  .cell .s { flex:1; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:12px; padding-top:12px; border-top:1px solid color-mix(in srgb,var(--vt-border) 70%,transparent); }
+  .chips div { display:flex; align-items:center; gap:5px; font-size:10.5px; color:var(--vt-text-secondary); padding:3px 9px 3px 7px; border-radius:999px; background:var(--vt-bg-secondary); }
+  .chips i { width:9px; height:9px; border-radius:50%; display:block; }
+  .link { text-align:center; font-size:12px; color:var(--vt-text-tertiary); text-decoration:underline; text-underline-offset:3px; padding:4px 0 6px; cursor:pointer; }
+  .ghost-btn { display:inline-block; font:500 12px 'DM Sans',sans-serif; color:var(--vt-text-secondary); padding:7px 14px; border-radius:999px; background:var(--vt-bg-secondary); border:none; cursor:pointer; }
+  .before .ghost-btn { background:none; text-decoration:underline; padding:4px 8px; font-weight:400; color:var(--vt-text-tertiary); }
+
+  /* habits */
+  .wk { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .wk button { width:32px; height:32px; border-radius:50%; border:1.5px solid var(--acc); background:transparent; color:var(--acc); font-size:18px; cursor:pointer; }
+  .after .wk button { border:none; background:var(--vt-bg-secondary); color:var(--vt-text-secondary); }
+  .wk span { font-size:13px; color:var(--vt-text-secondary); font-variant-numeric:tabular-nums; }
+  .hg { display:grid; grid-template-columns:92px repeat(7,minmax(0,1fr)); align-items:center; }
+  .hg > * { height:40px; display:flex; align-items:center; justify-content:center; }
+  .hg .lab { justify-content:flex-start; gap:6px; font-size:12px; color:var(--vt-text-secondary); white-space:nowrap; overflow:hidden; }
+  .hg .dh { font-size:11px; color:var(--vt-text-tertiary); flex-direction:column; gap:0; line-height:1.15; height:44px; }
+  .hg .dh b { font-weight:600; color:var(--acc); }
+  .hg .dh.tdy { color:var(--acc); font-weight:600; }
+  .dot { width:24px; height:24px; border-radius:50%; border:1.8px solid var(--vt-border-strong); display:grid; place-items:center; font-size:11px; color:#fff; transition:all .18s; }
+  .dot.on { background:var(--acc); border-color:var(--acc); }
+  .after .hg .tcol { background:color-mix(in srgb,var(--acc) 9%,transparent); }
+  .after .hg .tcol.top { border-radius:10px 10px 0 0; } .after .hg .tcol.bot { border-radius:0 0 10px 10px; }
+  .hr { grid-column:1/-1; height:1px !important; background:var(--vt-border); margin:8px 0; }
+  .sl { width:30px; height:26px; border-radius:8px; border:1.5px solid var(--vt-border); font-size:11px; color:var(--vt-text-tertiary); display:grid; place-items:center; }
+  .sl.has { border-color:var(--acc); background:color-mix(in srgb,var(--acc) 12%,transparent); color:var(--acc); font-weight:500; }
+
+  /* journal */
+  .dow { display:grid; grid-template-columns:repeat(7,1fr); margin-bottom:6px; }
+  .dow div { text-align:center; font-size:10px; color:var(--vt-text-tertiary); letter-spacing:.4px; text-transform:uppercase; padding:4px 0; }
+  .jgrid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+  .jday { border-radius:12px; padding:7px 5px; min-height:72px; display:flex; flex-direction:column; gap:4px; border:1.5px solid var(--vt-border); }
+  .after .jday { border:1px solid color-mix(in srgb,var(--vt-border) 70%,transparent); background:var(--vt-surface); box-shadow:0 1px 2px rgba(0,0,0,.03); }
+  .after .jday.has { background:color-mix(in srgb,var(--acc) 9%,var(--vt-surface)); border-color:color-mix(in srgb,var(--acc) 28%,transparent); }
+  .after .jday.tdy { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc); }
+  .after .jday.blank { background:transparent; border-color:transparent; box-shadow:none; }
+  .before .jday.has { background:color-mix(in srgb,var(--acc) 5%,transparent); }
+  .jday .dn { font-size:12px; line-height:1; color:var(--vt-text-tertiary); }
+  .jday.has .dn { color:var(--tx); } .jday.tdy .dn { color:var(--acc); font-weight:600; }
+  .jday .dots { display:flex; gap:2px; flex-wrap:wrap; } .jday .dots i { width:5px; height:5px; border-radius:50%; }
+  .jday p { font:italic 9px/1.4 'Lora',serif; color:var(--vt-text-tertiary); overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; }
+  .jday .pen { margin-top:auto; text-align:right; font-size:13px; opacity:.15; }
+  .after .jday .pen { display:none; }
+
+  /* weather (always dark world) */
+  .wx { margin:0 -14px; overflow:hidden; background:linear-gradient(180deg,var(--vt-weather-bg),var(--vt-weather-surface)); border-top:1px solid var(--vt-weather-border); border-bottom:1px solid var(--vt-weather-border); color:var(--vt-weather-text); position:relative; padding-bottom:4px; }
+  [data-theme="dark"] .wx::before { content:""; position:absolute; inset:0; background-image:radial-gradient(1px 1px at 12% 18%,#fff8,transparent),radial-gradient(1px 1px at 70% 10%,#fff6,transparent),radial-gradient(1.5px 1.5px at 88% 30%,#fffa,transparent),radial-gradient(1px 1px at 40% 8%,#fff5,transparent),radial-gradient(1px 1px at 25% 34%,#fff4,transparent); pointer-events:none; }
+  .before .wx { margin:0; border:none; background:transparent; color:var(--vt-text-primary); }
+  .before .wx::before { display:none !important; }
+  .wx-h { padding:20px 18px 12px; position:relative; }
+  .wx-h .eb { font-size:10px; font-weight:600; letter-spacing:.15em; text-transform:uppercase; color:var(--wx-eyebrow); margin-bottom:3px; }
+  .wx-h h3 { font:italic 400 22px 'Lora',serif; line-height:1.2; }
+  .wx-h p { font-size:12px; color:var(--vt-weather-muted); margin-top:4px; }
+  .pips { display:flex; gap:5px; padding:0 18px 14px; position:relative; }
+  .pips i { flex:1; height:3px; border-radius:3px; background:var(--vt-weather-border); } .pips i.d { background:var(--vt-accent); }
+  .q { margin:0 12px 10px; padding:12px; border-radius:14px; background:var(--wx-q); border:1px solid var(--vt-weather-border); position:relative; }
+  .q .qt { font-size:12px; font-weight:500; margin-bottom:2px; } .q .qs { font-size:11px; color:var(--vt-weather-muted); margin-bottom:9px; }
+  .qc { display:flex; flex-wrap:wrap; gap:6px; }
+  .qc span { font-size:11.5px; padding:5px 11px; border-radius:999px; border:1px solid var(--vt-weather-border); color:var(--vt-weather-muted); }
+  .qc span.sel { background:var(--wx-sel-bg); border-color:var(--vt-accent); color:var(--wx-sel-fg); }
+  .gen { margin:6px 12px 16px; padding:12px; border-radius:12px; text-align:center; background:var(--vt-accent); color:#3A2A10; font-weight:500; font-size:13px; position:relative; }
+  .gen.dis { background:rgba(200,169,110,.3); color:var(--vt-weather-muted); }
+  .before .gen { background:var(--vt-accent); }
+  .before .q { border-radius:14px; }
+
+  /* stats */
+  .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:18px; }
+  .tile { background:var(--vt-surface); border:1px solid color-mix(in srgb,var(--vt-border) 70%,transparent); border-radius:16px; padding:14px 6px; text-align:center; box-shadow:0 1px 2px rgba(0,0,0,.04), 0 6px 20px color-mix(in srgb,var(--acc) 8%,transparent); }
+  .before .tile { background:var(--vt-bg-secondary); border:none; box-shadow:0 2px 16px rgba(0,0,0,.06); }
+  .tile b { display:block; font:600 18px 'Lora',serif; color:var(--acc); margin-bottom:3px; font-variant-numeric:tabular-nums; }
+  .tile small { font-size:9.5px; color:var(--vt-text-tertiary); letter-spacing:.4px; text-transform:uppercase; }
+  .bar { margin-bottom:11px; } .bar:last-child { margin-bottom:0; }
+  .bar .r { display:flex; justify-content:space-between; margin-bottom:5px; font-size:12.5px; color:var(--vt-text-secondary); } .bar .r em { font-style:normal; font-size:11.5px; color:var(--vt-text-tertiary); font-variant-numeric:tabular-nums; }
+  .bar .t { background:var(--vt-bg-tertiary); border-radius:6px; height:8px; overflow:hidden; } .bar .t i { display:block; height:100%; border-radius:6px; }
+  .after .bar .t { height:7px; background:color-mix(in srgb,var(--vt-bg-tertiary) 70%,transparent); }
+  .exp { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:13px 14px; border-radius:14px; border:1.5px solid var(--vt-border); background:var(--vt-bg-secondary); font-size:13px; font-weight:600; }
+  .exp small { font-weight:400; font-size:11px; color:var(--vt-text-tertiary); }
+  .after .exp { border:1px dashed var(--vt-border-strong); background:transparent; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <aside class="panel">
+    <h2>Shell + tabs polish</h2>
+    <p class="lede">v3 — Weather now follows the theme. Includes the bottom tab bar and all five tabs. Tap around the phone; flip Before / After to compare.</p>
+
+    <div class="group"><label>Version</label>
+      <div class="seg" id="verSeg"><button data-v="before">Before</button><button data-v="after" class="on">After</button></div></div>
+    <div class="group"><label>Theme</label>
+      <div class="seg" id="themeSeg"><button data-v="light" class="on">Light</button><button data-v="dark">Dark</button></div></div>
+    <div class="group"><label>Jump to month</label>
+      <div class="seg" id="jumpSeg"><button data-m="0">Jan</button><button data-m="7">Aug</button><button data-m="10" class="on">Nov</button><button data-m="11">Dec</button></div></div>
+
+    <span class="lbl">What changes</span>
+    <ul class="changes">
+      <li><b>Bottom tab bar</b> with icons; selected tab gets an accent pill. Weather still only appears in the current month (Nov).</li>
+      <li><b>Mood legend</b> moves <i>into</i> the mood card as chips (it was a fixed bar that would collide with the tab bar, and it also showed on Habits/Weather where it means nothing).</li>
+      <li><b>Habits</b>: one card, soft week arrows, today's column gets a tint band.</li>
+      <li><b>Journal</b>: day cells become small cards; the faint ✏️ on empty days is gone.</li>
+      <li><b>Weather</b>: full-bleed sky that <b>follows light / dark</b> — a pale sky by day, stars only at night. Also fixes two <b>undefined CSS tokens</b> (<code>--vt-surface</code>, <code>--vt-bg</code>) it currently relies on.</li>
+      <li><b>Stats</b>: each section sits in a card; tiles match the card style; Export becomes a dashed "utility" row.</li>
+    </ul>
+
+    <div class="decide">
+      <h3>Decided ✓</h3>
+      <ol>
+        <li>Legend lives only on the Mood tab, inside the card.</li>
+        <li>Faint ✏️ removed from empty Journal days.</li>
+        <li>Weather is full-bleed and follows light/dark; stars only in dark.</li>
+        <li>Tab bar keeps labels under the icons.</li>
+      </ol>
+    </div>
+  </aside>
+
+  <main><div class="phone" id="phone"><div class="app" id="app"><div class="app-in" id="bg"></div></div><div class="dock" id="dock"></div></div></main>
+</div>
+
+<script>
+const MONTHS = [
+  {name:"January",short:"Jan",days:31,bg:"#EEF3F8",accent:"#5E8EB5",text:"#2C4A6E",g:"snow"},
+  {name:"February",short:"Feb",days:28,bg:"#FBF0F5",accent:"#B56E8E",text:"#6E2C4A",g:"heart"},
+  {name:"March",short:"Mar",days:31,bg:"#EEF8F1",accent:"#4EA870",text:"#1C6040",g:"clover"},
+  {name:"April",short:"Apr",days:30,bg:"#EEF1F8",accent:"#5E7EB5",text:"#2C3A6E",g:"drop"},
+  {name:"May",short:"May",days:31,bg:"#FBF0F5",accent:"#C46898",text:"#5E1C3A",g:"flower"},
+  {name:"June",short:"Jun",days:30,bg:"#FFF8F2",accent:"#D87848",text:"#7A3C18",g:"cone"},
+  {name:"July",short:"Jul",days:31,bg:"#FBF0F0",accent:"#C05050",text:"#6E2020",g:"star"},
+  {name:"August",short:"Aug",days:31,bg:"#FDFAF0",accent:"#C09828",text:"#6A4E10",g:"sun"},
+  {name:"September",short:"Sep",days:30,bg:"#EEF8FB",accent:"#4EA8BA",text:"#1C6070",g:"leaf"},
+  {name:"October",short:"Oct",days:31,bg:"#FBF3EE",accent:"#C07838",text:"#6E3010",g:"pumpkin"},
+  {name:"November",short:"Nov",days:30,bg:"#F0F5EE",accent:"#688050",text:"#283C18",g:"tree"},
+  {name:"December",short:"Dec",days:31,bg:"#FBF0F0",accent:"#C84040",text:"#701818",g:"ginger"},
+];
+const MOODS = [["Happy","#C8A96E"],["Sad","#4A6080"],["Tired","#7AAA8A"],["Meh","#8BADC0"],["Anxious","#607088"],["Annoyed","#2E3A5C"],["Loved","#B07A8A"]];
+const TABS = ["mood","habits","journal","weather","stats"];
+const ICONS = {
+  mood:`<circle cx="12" cy="12" r="9"/><path d="M8 14s1.500 2 4 2 4-2 4-2"/><path d="M9 9.500h.01M15 9.500h.01"/>`,
+  habits:`<rect x="3.500" y="3.500" width="17" height="17" rx="5"/><path d="M8 12.500l3 3 5-6"/>`,
+  journal:`<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M9 9h6M9 13h4"/>`,
+  weather:`<path d="M7 18a4 4 0 0 1-.5-8A5.500 5.500 0 0 1 17 9.500a4 4 0 0 1 0 8.500H7z"/>`,
+  stats:`<path d="M5 20V11M12 20V5M19 20v-7"/>`,
+};
+const G = {
+  snow:c=>`<g stroke="${c}" stroke-width="1.6" stroke-linecap="round"><path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9"/></g>`,
+  heart:c=>`<path d="M12 20s-7-4.500-7-10a4 4 0 0 1 7-2.500A4 4 0 0 1 19 10c0 5.500-7 10-7 10z" fill="none" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/>`,
+  clover:c=>`<g fill="none" stroke="${c}" stroke-width="1.5"><circle cx="9" cy="9" r="3.500"/><circle cx="15" cy="9" r="3.500"/><circle cx="9" cy="15" r="3.500"/><circle cx="15" cy="15" r="3.500"/></g>`,
+  drop:c=>`<path d="M12 3C8 9 6 11.500 6 15a6 6 0 0 0 12 0c0-3.500-2-6-6-12z" fill="none" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/>`,
+  flower:c=>`<g fill="none" stroke="${c}" stroke-width="1.5"><circle cx="12" cy="7" r="3"/><circle cx="17" cy="11" r="3"/><circle cx="15" cy="17" r="3"/><circle cx="9" cy="17" r="3"/><circle cx="7" cy="11" r="3"/></g>`,
+  cone:c=>`<g fill="none" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"><circle cx="12" cy="9" r="5"/><path d="M7.500 12.500L12 21l4.500-8.500"/></g>`,
+  star:c=>`<path d="M12 3l2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 16.800 6.600 19.700l1.100-6.100L3.200 9.400l6.100-.8z" fill="none" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/>`,
+  sun:c=>`<g fill="none" stroke="${c}" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/></g>`,
+  leaf:c=>`<path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14zM5 19l8-8" fill="none" stroke="${c}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>`,
+  pumpkin:c=>`<g fill="none" stroke="${c}" stroke-width="1.6" stroke-linecap="round"><ellipse cx="12" cy="14" rx="8" ry="6.500"/><path d="M12 7.500V4.500M12 8c-2 2-2 9 0 12M12 8c2 2 2 9 0 12"/></g>`,
+  tree:c=>`<g fill="none" stroke="${c}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l6 8h-3.500l4 6H5.500l4-6H6z"/><path d="M12 17v4"/></g>`,
+  ginger:c=>`<g fill="none" stroke="${c}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="6.500" r="3"/><path d="M9.500 10L4 11.500l1 2.500 4.500-1V17l-2 4h3l1.500-3 1.500 3h3l-2-4v-4l4.500 1 1-2.500L14.500 10z"/></g>`,
+};
+const glyph=(m,s,op=1)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" style="opacity:${op}">${G[m.g](m.accent)}</svg>`;
+
+const LOGGED={}; [1,2,3,4,6,7,8,9,10,12,13,14,15,17,18,19,20,21].forEach((d,i)=>{const a=(i*3)%7,b=(i*5+2)%7; LOGGED[d]= i%4===0?[a,b]: i%7===0?[a,b,(a+3)%7]:[a];});
+const TODAY=21;
+const JOURNAL={3:"Slow morning, the dogs found every puddle.",8:"Couldn't sleep, wrote instead.",13:"Long walk. Leaves everywhere.",15:"Called a friend about the new tab layout idea",19:"Quiet day. Soup.",21:"Rain on the window and a warm cup."};
+const HAB=[["🪥","AM Teeth"],["🧴","Skincare"],["💊","Meds"],["🏃","Exercise"],["🐶","Walk Dogs"],["📖","Reading"],["💧","Water"]];
+const SLEEP={15:7,16:6.5,17:8,19:5.5,20:7.5};
+
+const state={ver:"after",theme:"light",m:10,tab:"mood",menu:false};
+const $=id=>document.getElementById(id);
+const logged=()=>Object.keys(LOGGED).filter(d=>+d<=TODAY).length;
+const tabsFor=()=>TABS.filter(t=>t!=="weather"||state.m===10);
+
+/* ── tab content ── */
+function moodTab(m){
+  const first=new Date(2026,state.m,1).getDay(); let g="";
+  for(let i=0;i<first;i++) g+="<div></div>";
+  for(let d=1;d<=m.days;d++){const l=LOGGED[d]&&d<=TODAY;
+    g+=`<div class="cell ${l?'filled':''} ${d===TODAY?'today':''}"><span class="n">${d}</span>${l?LOGGED[d].map(i=>`<div class="s" style="background:${MOODS[i][1]}"></div>`).join(""):""}</div>`;}
+  return `<div class="card"><div class="kicker"><span>${m.name}</span><span>tap a day to log</span></div><div class="grid7">${g}</div>
+    <div class="chips card-only">${MOODS.map(([n,c])=>`<div><i style="background:${c}"></i>${n}</div>`).join("")}</div></div>
+    <div class="link card-only">Edit moods</div>`;
+}
+function habitsTab(m){
+  const days=[15,16,17,18,19,20,21], dn=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  let h=`<div class="hg"><div></div>`+days.map(d=>`<div class="dh ${d===TODAY?'tdy tcol top':''}"><span>${dn[new Date(2026,10,d).getDay()][0]}</span><span>${d}</span></div>`).join("");
+  HAB.forEach(([ic,n],r)=>{
+    h+=`<div class="lab"><span>${ic}</span><span>${n}</span></div>`+days.map((d,i)=>{const on=(r*3+d)%3!==0&&d<=TODAY; return `<div class="${d===TODAY?'tcol':''}"><div class="dot ${on?'on':''}">${on?'✓':''}</div></div>`;}).join("");
+  });
+  h+=`<div class="hr"></div><div class="lab"><span>🌙</span><span>Sleep</span></div>`+days.map(d=>`<div class="${d===TODAY?'tcol bot':''}"><div class="sl ${SLEEP[d]?'has':''}">${SLEEP[d]||'—'}</div></div>`).join("")+`</div>`;
+  return `<div class="card"><div class="wk"><button>‹</button><span>${m.name} 15–21</span><button>›</button></div>${h}</div>
+    <div style="text-align:center;margin-top:4px"><button class="ghost-btn">Edit habits</button></div>`;
+}
+function journalTab(m){
+  const first=new Date(2026,state.m,1).getDay(); let g="";
+  for(let i=0;i<first;i++) g+=`<div class="jday blank" style="border-color:transparent"></div>`;
+  for(let d=1;d<=m.days;d++){const t=JOURNAL[d], dm=(LOGGED[d]||[]);
+    g+=`<div class="jday ${t?'has':''} ${d===TODAY?'tdy':''}" style="--tx:${m.text}"><div class="dn">${d}</div>${dm.length?`<div class="dots">${dm.map(i=>`<i style="background:${MOODS[i][1]}"></i>`).join("")}</div>`:""}${t?`<p>${t}</p>`:`<div class="pen">✏️</div>`}</div>`;}
+  return `<div class="dow">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(x=>`<div>${x}</div>`).join("")}</div><div class="jgrid">${g}</div>
+    <p style="text-align:center;font-size:11px;color:var(--vt-text-tertiary);margin-top:18px">${Object.keys(JOURNAL).length} entries this month</p>`;
+}
+function weatherTab(){
+  const qs=[["Morning atmosphere","How did the day begin inside you?",["Heavy fog","Clear and calm","Charged and electric","Soft drizzle"],1],
+            ["Pressure systems","Weight, heaviness, or focus?",["High pressure","Low and slow","Shifting"],0],
+            ["Visibility","Could you see your path?",["Crystal clear","Patchy fog","Whiteout"],null]];
+  return `<div class="wx"><div class="wx-h"><div class="eb">Internal Weather</div><h3>Today's forecast</h3><p>Tap what fits — 4 answers unlocks your report.</p></div>
+    <div class="pips"><i class="d"></i><i class="d"></i><i></i><i></i><i></i><i></i></div>
+    ${qs.map(([t,s,o,sel])=>`<div class="q"><div class="qt">${t}</div><div class="qs">${s}</div><div class="qc">${o.map((x,i)=>`<span class="${i===sel?'sel':''}">${x}</span>`).join("")}</div></div>`).join("")}
+    <div class="gen dis">Answer 2 more to issue today's report</div></div>`;
+}
+function statsTab(m){
+  const counts=MOODS.map(()=>0); Object.entries(LOGGED).forEach(([d,a])=>{if(+d<=TODAY)a.forEach(i=>counts[i]++)});
+  const tot=counts.reduce((a,b)=>a+b,0), top=MOODS[counts.indexOf(Math.max(...counts))][0];
+  const pts=Object.entries(SLEEP).map(([d,h])=>[+d,h]);
+  const sx=d=>20+((d-1)/29)*260, sy=h=>110-(h/10)*95;
+  return `<div class="tiles"><div class="tile"><b>${logged()}/${m.days}</b><small>Days logged</small></div><div class="tile"><b>${top}</b><small>Top mood</small></div><div class="tile"><b>6.9h</b><small>Avg sleep</small></div></div>
+  <h3 class="sec-h">Mood Distribution</h3>
+  <div class="card">${MOODS.map(([n,c],i)=>`<div class="bar"><div class="r"><span>${n}</span><em>${counts[i]} time${counts[i]!==1?'s':''}</em></div><div class="t"><i style="width:${tot?counts[i]/tot*100:0}%;background:${c}"></i></div></div>`).join("")}</div>
+  <h3 class="sec-h">Sleep This Month</h3>
+  <div class="card"><svg width="100%" viewBox="0 0 300 130">${[0,5,10].map(t=>`<line x1="20" x2="285" y1="${sy(t)}" y2="${sy(t)}" stroke="var(--vt-border)"/><text x="16" y="${sy(t)+3}" text-anchor="end" font-size="8" fill="var(--vt-text-tertiary)">${t}h</text>`).join("")}
+    <polyline fill="none" stroke="${m.accent}55" stroke-width="1.5" points="${pts.map(([d,h])=>sx(d)+','+sy(h)).join(' ')}"/>${pts.map(([d,h])=>`<circle cx="${sx(d)}" cy="${sy(h)}" r="5" fill="${m.accent}" opacity=".85"/><circle cx="${sx(d)}" cy="${sy(h)}" r="2" fill="#fff" opacity=".7"/>`).join("")}</svg></div>
+  <h3 class="sec-h">Habit Completion</h3>
+  <div class="card">${HAB.slice(0,5).map(([ic,n],r)=>{const c=[17,12,20,9,14][r];return `<div class="bar"><div class="r"><span>${ic} ${n}</span><em>${c}/${m.days}</em></div><div class="t"><i style="width:${c/m.days*100}%;background:${m.accent};opacity:.78"></i></div></div>`}).join("")}</div>
+  <div class="exp"><span>Export data</span><small>CSV for a spreadsheet or your therapist ›</small></div>`;
+}
+const body=m=>({mood:moodTab,habits:habitsTab,journal:journalTab,weather:weatherTab,stats:statsTab}[state.tab](m));
+
+/* ── shells ── */
+function before(m){
+  const bgImg=`radial-gradient(ellipse at 20% 10%, color-mix(in srgb, ${m.bg} 18%, transparent), transparent 55%), radial-gradient(ellipse at 80% 90%, color-mix(in srgb, ${m.bg} 18%, transparent), transparent 55%), var(--vt-bg-primary)`;
+  return {bg:bgImg, html:`<div class="before" style="--acc:${m.accent}">
+  <div class="b-year"><button>‹</button><span>2026</span><button>›</button></div>
+  <div class="b-months">${MONTHS.map((x,i)=>`<button data-m="${i}" class="${i===state.m?'on':''}" style="${i===state.m?`background:${m.accent}`:''}">${x.short}</button>`).join("")}<button class="quiet" style="margin-left:auto">Account</button><button class="quiet">Sign out</button></div>
+  <div class="b-head"><div class="glyph">${glyph(m,22)}</div><h1 style="color:${m.text}">${m.name} 2026</h1><p>${logged()} of ${m.days} days logged</p></div>
+  <div class="b-tabs">${tabsFor().map(t=>`<button data-t="${t}" class="${t===state.tab?'on':''}" style="${t===state.tab?`background:${m.accent};border-color:${m.accent}`:''}">${t}</button>`).join("")}</div>
+  <div class="content">${body(m)}</div></div>`,
+  dock: state.tab==="journal" ? "" : `<div class="b-legend">${MOODS.map(([n,c])=>`<div><i style="background:${c}"></i>${n}</div>`).join("")}</div>`};
+}
+function after(m){
+  const dark=state.theme==="dark";
+  const bgImg=`radial-gradient(ellipse at 15% 0%, color-mix(in srgb, ${m.accent} ${dark?14:16}%, transparent), transparent 50%), radial-gradient(ellipse at 90% 100%, color-mix(in srgb, ${m.accent} ${dark?10:12}%, transparent), transparent 55%), var(--vt-bg-primary)`;
+  const pct=Math.round(logged()/m.days*100);
+  return {bg:bgImg, html:`<div class="after" style="--acc:${m.accent}">
+    <div class="a-top"><div class="a-year"><button aria-label="Previous year">‹</button><span>2026</span><button aria-label="Next year">›</button></div>
+      <div class="a-me"><button class="a-avatar" id="avatar" aria-label="Account menu">L</button><div class="a-menu ${state.menu?'open':''}"><button>Account</button><button>Sign out</button></div></div></div>
+    <div class="a-monthwrap"><div class="a-months">${MONTHS.map((x,i)=>`<button data-m="${i}" class="${i===state.m?'on':''}" style="${i===state.m?`background:${m.accent};color:#fff`:''}">${x.short}</button>`).join("")}</div></div>
+    <div class="a-head"><div class="a-halo">${glyph(m,30)}</div><h1 style="color:${dark?'var(--vt-text-primary)':m.text}">${m.name} 2026</h1>
+      <div class="a-progress"><div class="a-track"><div class="a-fill" style="width:${pct}%"></div></div><small>${logged()} of ${m.days} days</small></div></div>
+    <div class="content">${body(m)}</div></div>`,
+  dock:`<nav class="a-nav" style="--acc:${m.accent}">${tabsFor().map(t=>`<button data-t="${t}" class="${t===state.tab?'on':''}"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24">${ICONS[t]}</svg></span>${t}</button>`).join("")}</nav>`};
+}
+
+function render(){
+  document.documentElement.dataset.theme=state.theme;
+  const m=MONTHS[state.m];
+  if(state.tab==="weather"&&state.m!==10) state.tab="mood";
+  const v=state.ver==="before"?before(m):after(m);
+  const keep=$("app").scrollTop;
+  $("app").style.background=v.bg; $("bg").innerHTML=v.html; $("dock").innerHTML=v.dock;
+  $("app").scrollTop=keep;
+  const pm=$("bg").querySelector(".on[data-m]"); pm&&pm.scrollIntoView({inline:"center",block:"nearest"});
+  document.querySelectorAll("#jumpSeg button").forEach(b=>b.classList.toggle("on",+b.dataset.m===state.m));
+}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-t]"); if(t&&t.closest(".phone")){state.tab=t.dataset.t;state.menu=false;$("app").scrollTop=0;render();return;}
+  const mo=e.target.closest(".phone [data-m]"); if(mo){state.m=+mo.dataset.m;render();return;}
+  if(e.target.closest("#avatar")){state.menu=!state.menu;render();return;}
+  if(state.menu&&!e.target.closest(".a-menu")){state.menu=false;render();}
+});
+$("verSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;state.ver=b.dataset.v;document.querySelectorAll("#verSeg button").forEach(x=>x.classList.toggle("on",x===b));render();};
+$("themeSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;state.theme=b.dataset.v;document.querySelectorAll("#themeSeg button").forEach(x=>x.classList.toggle("on",x===b));render();};
+$("jumpSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;state.m=+b.dataset.m;render();};
+render();
+</script>
+</body>
+</html>

@@ -6,6 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#F6F4F0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1C1F2E" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="My Tracker" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -16,7 +18,9 @@
     <title>My Tracker</title>
     <style>
       * { box-sizing: border-box; margin: 0; padding: 0; }
-      body { background: #FDFCFB; -webkit-font-smoothing: antialiased; }
+      /* Before tokens.css loads (it arrives with the JS bundle): match the page background so dark mode doesn't flash white. */
+      body { background: #F6F4F0; -webkit-font-smoothing: antialiased; }
+      @media (prefers-color-scheme: dark) { body { background: #1C1F2E; } }
     </style>
   </head>
   <body>
