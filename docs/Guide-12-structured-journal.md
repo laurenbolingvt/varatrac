@@ -412,7 +412,7 @@ Target: **141 → roughly 185.** The existing 141 keep passing; the only legitim
 
 ## As built (2026-11-24)
 
-Built on branch `feat/guide-12-structured-journal`, all seven steps, nothing cut. **Not yet committed, merged or run against the live database** — Lauren still needs to run the SQL (Step 1) before the app is used against Supabase.
+Built on branch `feat/guide-12-structured-journal`, all seven steps, nothing cut. SQL applied to the live database and manually tested on the real account; **merged to `main` as PR #30 (`2cbaca4`).** CI initially failed because `JournalEntry.test.jsx` reached the real `supabase.js` (see the CLAUDE.md gotcha); fixed by mocking it.
 
 - **Tests 141 → 200**, all passing. Bundle 539.0 → 552.4 kB (gzip 151.2 → 154.7). No new dependency, no new token.
 - **Where it differs from the guide as written:**
