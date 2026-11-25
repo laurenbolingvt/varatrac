@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { joinJoys } from "./journalParts.js";
 
 export const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL,
@@ -7,26 +8,29 @@ export const supabase = createClient(
 
 // ── loadMonth ─────────────────────────────────────────────────────────────────
 // Fetches all entry rows for a given year + month (1-indexed).
-// Returns five lookup objects keyed by day number, or { error } if the fetch
+// Returns lookup objects keyed by day number, or { error } if the fetch
 // failed — callers must be able to tell "empty month" from "couldn't load".
 export async function loadMonth(year, month) {
   const { data, error } = await supabase
     .from("entries")
-    .select("day, moods, habits, sleep_hours, journal_text, weather_report")
+    .select("day, moods, habits, sleep_hours, journal_text, journal_word, journal_sentence, journal_joys, weather_report")
     .eq("year", year)
     .eq("month", month);
 
   if (error) { console.error("loadMonth:", error); return { error }; }
 
-  const moodData = {}, habitData = {}, sleepData = {}, journalData = {}, weatherData = {};
+  const moodData = {}, habitData = {}, sleepData = {}, journalData = {}, wordData = {}, sentenceData = {}, joyData = {}, weatherData = {};
   for (const row of data || []) {
     if (row.moods?.length)       moodData[row.day]    = row.moods;
     if (row.habits?.length)      habitData[row.day]   = row.habits;
     if (row.sleep_hours != null) sleepData[row.day]   = row.sleep_hours;
     if (row.journal_text)        journalData[row.day] = row.journal_text;
+    if (row.journal_word)        wordData[row.day]     = row.journal_word;
+    if (row.journal_sentence)    sentenceData[row.day] = row.journal_sentence;
+    if (row.journal_joys?.length) joyData[row.day]     = row.journal_joys;
     if (row.weather_report)      weatherData[row.day] = row.weather_report;
   }
-  return { moodData, habitData, sleepData, journalData, weatherData };
+  return { moodData, habitData, sleepData, journalData, wordData, sentenceData, joyData, weatherData };
 }
 
 // ── upsertDay ─────────────────────────────────────────────────────────────────
@@ -125,7 +129,7 @@ export function csvCell(value) {
 export function entriesToCsv({ entries = [], moods = [], habits = [] }) {
   const moodName  = new Map(moods.map(m => [m.mood_id, m.name]));
   const habitName = new Map(habits.map(h => [h.habit_id, h.name]));
-  const header = ["date", "moods", "habits", "sleep_hours", "journal"];
+  const header = ["date", "moods", "habits", "sleep_hours", "journal", "word", "sentence", "joys"];
   const lines = [header.join(",")];
   for (const e of entries) {
     const date = `${e.year}-${String(e.month).padStart(2, "0")}-${String(e.day).padStart(2, "0")}`;
@@ -135,6 +139,9 @@ export function entriesToCsv({ entries = [], moods = [], habits = [] }) {
       (e.habits || []).map(id => habitName.get(id) ?? id).join("; "),
       e.sleep_hours,
       e.journal_text,
+      e.journal_word,
+      e.journal_sentence,
+      joinJoys(e.journal_joys),
     ].map(csvCell).join(","));
   }
   return lines.join("\n");

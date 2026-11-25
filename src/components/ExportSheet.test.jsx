@@ -91,4 +91,57 @@ describe("ExportSheet", () => {
     fireEvent.click(screen.getByRole("dialog").parentElement);
     expect(onClose).toHaveBeenCalledTimes(2);
   });
+
+  it("lists the One-liners type", async () => {
+    render(<ExportSheet onClose={() => {}} />);
+    expect(screen.getByText("One-liners")).toBeTruthy();
+    await screen.findByText(/logged day/);
+  });
+
+  it("honours initialType and initialRange", async () => {
+    render(<ExportSheet onClose={() => {}} initialType="oneliners" initialRange="year" />);
+    expect(screen.getByText("One-liners").closest("button").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("This year").getAttribute("aria-pressed")).toBe("true");
+    await waitFor(() => expect(h.ents).toHaveBeenCalled());
+  });
+
+  it("One-liners counts only days with a sentence — switching type needs no refetch", async () => {
+    h.ents.mockResolvedValue({ entries: [
+      { ...thisMonthEntry, journal_sentence: "A line." },
+      { ...thisMonthEntry, day: 1, journal_text: "free only" },
+    ] });
+    render(<ExportSheet onClose={() => {}} />);
+    await screen.findByText(/2 logged days/);
+    fireEvent.click(screen.getByText("One-liners"));
+    await screen.findByText(/1 row · 1 day with a one-liner ·/);
+    expect(h.ents).toHaveBeenCalledTimes(1);
+  });
+
+  it("pluralises the whole phrase: '2 days with a one-liner', not '2 day with a one-liners'", async () => {
+    h.ents.mockResolvedValue({ entries: [
+      { ...thisMonthEntry, journal_sentence: "A." }, { ...thisMonthEntry, day: 1, journal_sentence: "B." },
+    ] });
+    render(<ExportSheet onClose={() => {}} initialType="oneliners" />);
+    await screen.findByText(/2 rows · 2 days with a one-liner ·/);
+  });
+
+  it("a range with entries but no sentences blocks One-liners with its own message", async () => {
+    render(<ExportSheet onClose={() => {}} initialType="oneliners" />);     // default sample entry has no sentence
+    await screen.findByText("No one-liners in this range — nothing to export.");
+    expect(screen.getByText("Download CSV").disabled).toBe(true);
+  });
+
+  it("downloads with the one-liners file name", async () => {
+    h.ents.mockResolvedValue({ entries: [{ ...thisMonthEntry, journal_sentence: "A line." }] });
+    const create = vi.fn(() => "blob:x"); URL.createObjectURL = create; URL.revokeObjectURL = vi.fn();
+    let downloaded;
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function () { downloaded = this.download; });
+    render(<ExportSheet onClose={() => {}} initialType="oneliners" />);
+    await screen.findByText(/1 row/);
+    fireEvent.click(screen.getByText("Download CSV"));
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create.mock.calls[0][0].type).toBe("text/csv;charset=utf-8");
+    expect(downloaded).toBe(exportFilename("oneliners", now));
+    click.mockRestore();
+  });
 });

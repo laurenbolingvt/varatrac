@@ -28,6 +28,12 @@ CREATE TABLE IF NOT EXISTS entries (
 );
 ALTER TABLE entries ADD COLUMN IF NOT EXISTS weather_report jsonb;
 
+-- Structured journal (Guide 12, 2026-11-24). journal_text stays the free write.
+-- word/sentence are NULL when empty; joys is [] (never NULL) when empty.
+ALTER TABLE entries ADD COLUMN IF NOT EXISTS journal_word     text;
+ALTER TABLE entries ADD COLUMN IF NOT EXISTS journal_sentence text;
+ALTER TABLE entries ADD COLUMN IF NOT EXISTS journal_joys     jsonb NOT NULL DEFAULT '[]'::jsonb;
+
 -- Data-integrity limits. (moods cap is 10, not the UI's 3: legacy rows such as
 -- 2026-03-17 hold 5 and must stay editable.) NOT VALID = enforced for new/updated rows without
 -- failing on any legacy row; run the VALIDATE statements at the bottom once
@@ -56,6 +62,18 @@ DO $$ BEGIN
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'entries_weather_size') THEN
     ALTER TABLE entries ADD CONSTRAINT entries_weather_size CHECK (weather_report IS NULL OR pg_column_size(weather_report) <= 20000) NOT VALID;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'entries_journal_word_shape') THEN
+    ALTER TABLE entries ADD CONSTRAINT entries_journal_word_shape
+      CHECK (journal_word IS NULL OR (char_length(journal_word) BETWEEN 1 AND 24 AND journal_word !~ '\s')) NOT VALID;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'entries_journal_sentence_shape') THEN
+    ALTER TABLE entries ADD CONSTRAINT entries_journal_sentence_shape
+      CHECK (journal_sentence IS NULL OR (char_length(journal_sentence) BETWEEN 1 AND 200 AND journal_sentence !~ '[\r\n]')) NOT VALID;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'entries_journal_joys_shape') THEN
+    ALTER TABLE entries ADD CONSTRAINT entries_journal_joys_shape
+      CHECK (jsonb_typeof(journal_joys) = 'array' AND jsonb_array_length(journal_joys) <= 5 AND pg_column_size(journal_joys) <= 2000) NOT VALID;
   END IF;
 END $$;
 
@@ -247,3 +265,10 @@ GRANT EXECUTE ON FUNCTION delete_my_account()               TO authenticated;
 
 -- All CHECK constraints were VALIDATEd against the live project on 2026-10-09
 -- (every existing row passes). On a fresh project there is nothing to validate.
+
+-- Guide 12 (2026-11-24): the three journal CHECK constraints above are new on
+-- brand-new columns, so every existing row already passes — validate right away.
+-- (Run after the constraints exist; harmless to re-run.)
+ALTER TABLE entries VALIDATE CONSTRAINT entries_journal_word_shape;
+ALTER TABLE entries VALIDATE CONSTRAINT entries_journal_sentence_shape;
+ALTER TABLE entries VALIDATE CONSTRAINT entries_journal_joys_shape;

@@ -2,6 +2,10 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { JournalEntry } from "./JournalTab.jsx";
+
+// JournalTab imports ExportSheet → supabase.js, which builds a Supabase client at load time and
+// throws without VITE_SUPABASE_URL (as on CI, which has no .env.local). Nothing here needs the real one.
+vi.mock("../supabase.js", () => ({ csvCell: v => String(v ?? ""), fetchEntriesInRange: vi.fn(), fetchDefinitions: vi.fn() }));
 import { MONTH_DATA } from "../constants.js";
 
 afterEach(cleanup);

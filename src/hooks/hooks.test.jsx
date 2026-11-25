@@ -162,3 +162,99 @@ describe("useUserHabits", () => {
     await waitFor(() => expect(result.current.userHabits).toEqual([]));
   });
 });
+
+describe("useEntries — structured journal parts (Guide 12)", () => {
+  const setup = async (onError = vi.fn()) => {
+    const r = renderHook(() => useEntries("u1", 2026, 10, onError));
+    await waitFor(() => expect(loadMonth).toHaveBeenCalled());
+    return r;
+  };
+
+  it("loads the three new maps from loadMonth", async () => {
+    loadMonth.mockResolvedValue(month({ wordData: { 2: "Held" }, sentenceData: { 2: "A line." }, joyData: { 2: ["a", "b", "c"] } }));
+    const { result } = renderHook(() => useEntries("u1", 2026, 10, vi.fn()));
+    await waitFor(() => expect(result.current.wordData[2]).toBe("Held"));
+    expect(result.current.sentenceData[2]).toBe("A line.");
+    expect(result.current.joyData[2]).toEqual(["a", "b", "c"]);
+  });
+
+  it.each([
+    ["word",     "Steady",       { journal_word: "Steady" },         "wordData",     "Steady"],
+    ["sentence", "A quiet day.", { journal_sentence: "A quiet day." }, "sentenceData", "A quiet day."],
+    ["joys",     ["a", "b"],     { journal_joys: ["a", "b"] },        "joyData",      ["a", "b"]],
+  ])("%s: sends ONLY its own column", async (part, value, fields, mapName, stored) => {
+    const { result } = await setup();
+    await act(() => result.current.updateJournalPart(7, part, value));
+    expect(upsertDay).toHaveBeenLastCalledWith("u1", 2026, 11, 7, fields);   // exact object: no journal_text, no other part
+    expect(result.current[mapName][7]).toEqual(stored);
+  });
+
+  it("free write still sends only journal_text", async () => {
+    const { result } = await setup();
+    await act(() => result.current.updateJournal(7, "free"));
+    expect(upsertDay).toHaveBeenLastCalledWith("u1", 2026, 11, 7, { journal_text: "free" });
+  });
+
+  it("normalises before saving (spaces out of the word, newlines out of the sentence, blanks out of joys)", async () => {
+    const { result } = await setup();
+    await act(() => result.current.updateJournalPart(1, "word", " Stea dy "));
+    expect(upsertDay).toHaveBeenLastCalledWith("u1", 2026, 11, 1, { journal_word: "Steady" });
+    await act(() => result.current.updateJournalPart(1, "sentence", "one\ntwo"));
+    expect(upsertDay).toHaveBeenLastCalledWith("u1", 2026, 11, 1, { journal_sentence: "one two" });
+    await act(() => result.current.updateJournalPart(1, "joys", ["a", "", "  ", "b"]));
+    expect(upsertDay).toHaveBeenLastCalledWith("u1", 2026, 11, 1, { journal_joys: ["a", "b"] });
+  });
+
+  it("an emptied word/sentence is stored as null; an emptied joy list as [] (never null)", async () => {
+    loadMonth.mockResolvedValue(month({ wordData: { 3: "x" }, sentenceData: { 3: "y" }, joyData: { 3: ["z"] } }));
+    const { result } = renderHook(() => useEntries("u1", 2026, 10, vi.fn()));
+    await waitFor(() => expect(result.current.wordData[3]).toBe("x"));
+    await act(() => result.current.updateJournalPart(3, "word", "   "));
+    expect(upsertDay).toHaveBeenLastCalledWith("u1", 2026, 11, 3, { journal_word: null });
+    await act(() => result.current.updateJournalPart(3, "sentence", ""));
+    expect(upsertDay).toHaveBeenLastCalledWith("u1", 2026, 11, 3, { journal_sentence: null });
+    await act(() => result.current.updateJournalPart(3, "joys", ["", " "]));
+    expect(upsertDay).toHaveBeenLastCalledWith("u1", 2026, 11, 3, { journal_joys: [] });
+    expect(result.current.wordData[3]).toBeUndefined();
+    expect(result.current.sentenceData[3]).toBeUndefined();
+    expect(result.current.joyData[3]).toBeUndefined();
+  });
+
+  it("keeps the text on screen when a save fails (no rollback), reports the failure, and returns { error }", async () => {
+    const onError = vi.fn();
+    upsertDay.mockResolvedValue({ error: { message: "net" } });
+    const { result } = await setup(onError);
+    let res;
+    await act(async () => { res = await result.current.updateJournalPart(2, "sentence", "dear diary"); });
+    expect(result.current.sentenceData[2]).toBe("dear diary");
+    expect(onError).toHaveBeenCalledWith(expect.stringMatching(/journal/i));
+    expect(res.error).toBeTruthy();
+  });
+
+  it("rejects an unknown part", async () => {
+    const { result } = await setup();
+    await expect(result.current.updateJournalPart(1, "nope", "x")).rejects.toThrow(/unknown journal part/i);
+  });
+
+  it("clears the new maps on sign-out", async () => {
+    loadMonth.mockResolvedValue(month({ wordData: { 1: "w" }, sentenceData: { 1: "s" }, joyData: { 1: ["j"] } }));
+    const { result, rerender } = renderHook(({ id }) => useEntries(id, 2026, 10, vi.fn()), { initialProps: { id: "u1" } });
+    await waitFor(() => expect(result.current.wordData[1]).toBe("w"));
+    rerender({ id: null });
+    await waitFor(() => expect(result.current.wordData).toEqual({}));
+    expect(result.current.sentenceData).toEqual({});
+    expect(result.current.joyData).toEqual({});
+  });
+
+  it("ignores a late response for a month the user already left", async () => {
+    let resolveOct;
+    loadMonth.mockImplementation((_y, m) => m === 10
+      ? new Promise(r => { resolveOct = r; })
+      : Promise.resolve(month({ wordData: { 1: "nov" } })));
+    const { result, rerender } = renderHook(({ m }) => useEntries("u1", 2026, m, vi.fn()), { initialProps: { m: 9 } });
+    rerender({ m: 10 });
+    await waitFor(() => expect(result.current.wordData[1]).toBe("nov"));
+    await act(async () => resolveOct(month({ wordData: { 1: "oct", 2: "oct" } })));
+    expect(result.current.wordData).toEqual({ 1: "nov" });
+  });
+});

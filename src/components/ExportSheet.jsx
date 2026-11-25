@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchEntriesInRange, fetchDefinitions } from "../supabase.js";
-import { EXPORT_TYPES, isLogged, rangeBounds, buildCsv, countRows, exportFilename, formatDate } from "../exportCsv.js";
+import { EXPORT_TYPES, rangeBounds, buildCsv, countRows, exportFilename, formatDate } from "../exportCsv.js";
 
 const RANGES = [
   { id: "month",  label: "This month" },
@@ -22,11 +22,11 @@ function download(filename, text, type) {
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const entryKey = e => e.year * 10000 + e.month * 100 + e.day;
 
-export default function ExportSheet({ accent, onClose }) {
+export default function ExportSheet({ accent, onClose, initialType = "daily", initialRange = "month" }) {
   const hi = accent || "var(--vt-accent)";
   const today = useRef(new Date()).current;
-  const [range, setRange] = useState("month");
-  const [type, setType]   = useState("daily");
+  const [range, setRange] = useState(initialRange);
+  const [type, setType]   = useState(initialType);
   const [custom, setCustom] = useState(() => ({
     from: formatDate(new Date(today.getFullYear(), today.getMonth() - 1, 1)),
     to:   formatDate(today),
@@ -76,9 +76,9 @@ export default function ExportSheet({ accent, onClose }) {
     if (!data || !bounds) return [];
     const lo = bounds[0].getFullYear() * 10000 + (bounds[0].getMonth() + 1) * 100 + bounds[0].getDate();
     const hiK = bounds[1].getFullYear() * 10000 + (bounds[1].getMonth() + 1) * 100 + bounds[1].getDate();
-    return data.entries.filter(e => entryKey(e) >= lo && entryKey(e) <= hiK && isLogged(e))
+    return data.entries.filter(e => entryKey(e) >= lo && entryKey(e) <= hiK && EXPORT_TYPES[type].include(e))
       .sort((a, b) => entryKey(a) - entryKey(b));
-  }, [data, bounds]);
+  }, [data, bounds, type]);
 
   const payload = data ? { entries: filtered, moods: data.moods, habits: data.habits } : null;
   const rows = payload ? countRows(type, payload) : 0;
@@ -87,8 +87,8 @@ export default function ExportSheet({ accent, onClose }) {
   if (error) { blocked = true; }
   else if (!bounds) { status = `"From" must be on or before "To".`; blocked = true; statusColor = RED; }
   else if (loading || !data) { status = "Loading…"; blocked = true; }
-  else if (filtered.length === 0) { status = "No logged days in this range — nothing to export."; blocked = true; statusColor = RED; }
-  else status = `${plural(rows, "row")} · ${plural(filtered.length, "logged day")} · ${formatDate(bounds[0])} to ${formatDate(bounds[1])}`;
+  else if (filtered.length === 0) { status = EXPORT_TYPES[type].emptyMsg; blocked = true; statusColor = RED; }
+  else status = `${plural(rows, "row")} · ${filtered.length} ${filtered.length === 1 ? EXPORT_TYPES[type].dayNoun : EXPORT_TYPES[type].dayNounPlural} · ${formatDate(bounds[0])} to ${formatDate(bounds[1])}`;
   if (done != null && !blocked) { status = `Downloaded ${plural(done, "row")} ✓`; statusColor = hi; }
 
   function handleDownload() {

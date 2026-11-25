@@ -1,16 +1,26 @@
 import { csvCell } from "./supabase.js";   // the one formula-safe quoting function
+import { joinJoys } from "./journalParts.js";
+
+// A day counts as logged if it has a mood, habit, sleep value (0 counts), or any journal
+// content: free write, a word, a sentence, or any joy (Guide 12 — one joy still counts).
+export const isLogged = e =>
+  (e.moods?.length > 0) || (e.habits?.length > 0) || e.sleep_hours != null || !!e.journal_text
+  || !!e.journal_word || !!e.journal_sentence || (e.journal_joys?.length > 0);
+
+const hasSentence = e => !!e.journal_sentence;
 
 export const EXPORT_TYPES = {
-  daily:  { name: "Daily Summary", desc: "One row per day: moods (in the order you picked them), habits done, sleep and your full journal entry." },
-  habits: { name: "Habits Detail", desc: "One row per habit per day, marked yes or no. Best for spotting patterns." },
-  moods:  { name: "Mood Log",      desc: "One row per mood logged, in the order you picked them, with the other moods from the same day." },
+  daily:  { name: "Daily Summary", desc: "One row per day: moods (in the order you picked them), habits done, sleep, your full journal entry, and your word, sentence and joys.",
+            include: isLogged, emptyMsg: "No logged days in this range — nothing to export.", dayNoun: "logged day", dayNounPlural: "logged days" },
+  habits: { name: "Habits Detail", desc: "One row per habit per day, marked yes or no. Best for spotting patterns.",
+            include: isLogged, emptyMsg: "No logged days in this range — nothing to export.", dayNoun: "logged day", dayNounPlural: "logged days" },
+  moods:  { name: "Mood Log",      desc: "One row per mood logged, in the order you picked them, with the other moods from the same day.",
+            include: isLogged, emptyMsg: "No logged days in this range — nothing to export.", dayNoun: "logged day", dayNounPlural: "logged days" },
+  oneliners: { name: "One-liners", desc: "One row per day with a sentence: date, word, sentence and moods. Your free-write text is not included.",
+            include: hasSentence, emptyMsg: "No one-liners in this range — nothing to export.", dayNoun: "day with a one-liner", dayNounPlural: "days with a one-liner" },
 };
 
-const FILE_KEY = { daily: "daily", habits: "habits", moods: "moods" };
-
-// A day counts as logged if it has a mood, habit, sleep value (0 counts) or journal text.
-export const isLogged = e =>
-  (e.moods?.length > 0) || (e.habits?.length > 0) || e.sleep_hours != null || !!e.journal_text;
+const FILE_KEY = { daily: "daily", habits: "habits", moods: "moods", oneliners: "oneliners" };
 
 const pad = n => String(n).padStart(2, "0");
 // Local-part formatting; never toISOString (UTC trap).
@@ -54,10 +64,11 @@ function buildRows(type, { entries = [], moods = [], habits = [] }) {
   const out = [];
 
   if (type === "daily") {
-    out.push(["date", "moods", "habits_done", "habits", "sleep_hours", "journal"]);
+    out.push(["date", "moods", "habits_done", "habits", "sleep_hours", "journal", "word", "sentence", "joys"]);
     for (const e of entries) {
       out.push([entryDate(e), (e.moods || []).map(mName).join("; "), (e.habits || []).length,
-        (e.habits || []).map(hName).join("; "), e.sleep_hours, e.journal_text]);
+        (e.habits || []).map(hName).join("; "), e.sleep_hours, e.journal_text,
+        e.journal_word, e.journal_sentence, joinJoys(e.journal_joys)]);
     }
   } else if (type === "habits") {
     out.push(["date", "habit", "completed"]);
@@ -78,6 +89,11 @@ function buildRows(type, { entries = [], moods = [], habits = [] }) {
     for (const e of entries) {
       const all = (e.moods || []).map(mName).join("; ");
       (e.moods || []).forEach((id, i) => out.push([entryDate(e), i + 1, mName(id), all]));
+    }
+  } else if (type === "oneliners") {
+    out.push(["date", "word", "sentence", "moods"]);
+    for (const e of entries) {
+      out.push([entryDate(e), e.journal_word, e.journal_sentence, (e.moods || []).map(mName).join("; ")]);
     }
   } else {
     throw new Error(`Unknown export type: ${type}`);

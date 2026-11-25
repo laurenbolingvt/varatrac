@@ -97,6 +97,28 @@ describe("loadMonth", () => {
     expect(result.weatherData).toEqual({ 1: { report: "sunny" } });
   });
 
+  it("fills the word / sentence / joys maps and leaves empty values out", async () => {
+    setSelectResult({
+      data: [
+        { day: 3, moods: [], habits: [], sleep_hours: null, journal_text: null, journal_word: "Steady", journal_sentence: "A line.", journal_joys: ["a", "b", "c"], weather_report: null },
+        { day: 4, moods: [], habits: [], sleep_hours: null, journal_text: null, journal_word: null, journal_sentence: null, journal_joys: [], weather_report: null },
+        { day: 5, moods: [], habits: [], sleep_hours: null, journal_text: "old entry", weather_report: null },   // pre-Guide-12 shape: columns absent
+      ],
+      error: null,
+    });
+    const r = await loadMonth(2026, 10);
+    expect(r.wordData).toEqual({ 3: "Steady" });
+    expect(r.sentenceData).toEqual({ 3: "A line." });
+    expect(r.joyData).toEqual({ 3: ["a", "b", "c"] });
+    expect(r.journalData).toEqual({ 5: "old entry" });
+  });
+
+  it("asks for the three structured-journal columns", async () => {
+    await loadMonth(2026, 10);
+    const cols = mockFrom.mock.results[0].value.select.mock.calls[0][0];
+    for (const c of ["journal_text", "journal_word", "journal_sentence", "journal_joys"]) expect(cols).toContain(c);
+  });
+
   it("keeps a sleep_hours of exactly 0 instead of treating it as empty", async () => {
     // A naive `if (row.sleep_hours)` check would drop a logged 0-hours night
     // since 0 is falsy. loadMonth uses `!= null` specifically to avoid that.

@@ -62,7 +62,23 @@ describe("entriesToCsv", () => {
       moods, habits,
       entries: [{ year: 2026, month: 3, day: 7, moods: [1, 2], habits: ["meds", "gone"], sleep_hours: 0, journal_text: "ok" }],
     });
-    expect(csv.split("\n")[1]).toBe("2026-03-07,Happy; Tired,Meds; gone,0,ok");
+    expect(csv.split("\n")[1]).toBe("2026-03-07,Happy; Tired,Meds; gone,0,ok,,,");
+  });
+
+  it("appends word, sentence and joys (joys joined with ' | ')", () => {
+    const csv = entriesToCsv({
+      moods, habits,
+      entries: [{ year: 2026, month: 11, day: 9, moods: [], habits: [], journal_word: "Held", journal_sentence: "Full table.", journal_joys: ["Mom's soup", "Dogs"] }],
+    });
+    const [header, row] = csv.split("\n");
+    expect(header).toBe("date,moods,habits,sleep_hours,journal,word,sentence,joys");
+    expect(row).toBe("2026-11-09,,,,,Held,Full table.,Mom's soup | Dogs");
+  });
+
+  it("neutralises a formula-looking sentence or joy", () => {
+    const csv = entriesToCsv({ moods, habits, entries: [{ year: 2026, month: 1, day: 1, moods: [], habits: [], journal_sentence: "=HYPERLINK(\"x\")", journal_joys: ["-1+1"] }] });
+    expect(csv).toContain("'=HYPERLINK");
+    expect(csv).toContain("'-1+1");
   });
 
   it("quotes commas, quotes and newlines", () => {

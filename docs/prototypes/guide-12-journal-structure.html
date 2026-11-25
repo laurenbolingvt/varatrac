@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide 12: Structured Journal Prototype</title>
+<style>
+:root {
+  --bg:#F6F4F0; --bg2:#EAE7E0; --bg3:#D8D4CC; --surface:#FCFBF8; --text:#2A2825; --text2:#5A5550; --text3:#8A8580;
+  --border:#D8D4CC; --accent:#C8A96E; --accent-text:#3A2A10; --danger:#C05050; --ok:#5E8F6E;
+  --frame:#FFFFFF; --rule:#E0DDD8; --margin:#B07A8A; --jtext:#2A2825; --mtw:100%;
+  --acc:#688050; --acctext:#283C18;           /* November accent / text, from MONTH_DATA */
+}
+:root[data-theme="dark"] {
+  --bg:#1C1F2E; --bg2:#252A3A; --bg3:#2E3A5C; --surface:#232839; --text:#E8EAF0; --text2:#A0AABC; --text3:#7A8AA2;
+  --border:#3A4A60; --frame:#101013; --rule:#2E3A5C; --jtext:#E8EAF0; --accent-text:#F5ECD8; --mtw:0%;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:#1C1F2E; --bg2:#252A3A; --bg3:#2E3A5C; --surface:#232839; --text:#E8EAF0; --text2:#A0AABC; --text3:#7A8AA2;
+    --border:#3A4A60; --frame:#101013; --rule:#2E3A5C; --jtext:#E8EAF0; --accent-text:#F5ECD8; --mtw:0%;
+  }
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--frame); color:var(--text); font:14px/1.45 "DM Sans",system-ui,sans-serif; }
+h1,h2,h3 { font-family:Lora,Georgia,serif; margin:0; font-weight:600; }
+button, input, textarea { font:inherit; color:var(--text); }
+.wrap { max-width:1060px; margin:0 auto; padding:20px 16px 60px; }
+.top { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:flex-start; margin-bottom:18px; }
+.top p { margin:4px 0 0; color:var(--text2); font-size:13px; max-width:600px; }
+.ctl { display:flex; gap:8px; flex-wrap:wrap; }
+.chip { background:var(--bg2); border:1px solid var(--border); border-radius:8px; padding:5px 10px; cursor:pointer; font-size:12px; }
+.chip.on { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 18%,var(--bg2)); }
+.layout { display:grid; grid-template-columns:390px minmax(0,1fr); gap:24px; align-items:start; }
+@media (max-width:860px) { .layout { grid-template-columns:minmax(0,1fr); } }
+.layout > * { min-width:0; }
+
+/* phone */
+.phone { background:var(--bg); border:1px solid var(--border); border-radius:28px; padding:18px 16px 20px; position:relative; overflow:hidden; height:780px; max-width:390px; width:100%; display:flex; flex-direction:column; }
+.hdr { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
+.hdr h2 { font-size:22px; color:color-mix(in srgb,var(--acctext) var(--mtw),var(--text)); }
+.tabs { display:flex; gap:4px; margin-bottom:14px; font-size:12px; }
+.tabs span { padding:6px 10px; border-radius:999px; color:var(--text3); }
+.tabs span.on { background:var(--accent); color:var(--accent-text); font-weight:600; }
+.seg2 { display:grid; grid-template-columns:1fr 1fr; background:var(--bg2); border-radius:10px; padding:3px; margin-bottom:12px; }
+.seg2 button { border:none; background:none; padding:7px; border-radius:8px; cursor:pointer; font-size:12.5px; color:var(--text2); }
+.seg2 button.on { background:var(--surface); color:var(--text); font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+.scroll { flex:1; overflow-y:auto; margin:0 -4px; padding:0 4px 6px; }
+
+/* calendar */
+.dow, .grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+.dow div { text-align:center; font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:.4px; padding:3px 0; }
+.cell { border-radius:12px; padding:6px 4px 5px; min-height:74px; cursor:pointer; background:var(--surface); border:1px solid color-mix(in srgb,var(--border) 70%,transparent); display:flex; flex-direction:column; gap:3px; overflow:hidden; text-align:left; }
+.cell.has { background:color-mix(in srgb,var(--acc) 9%,var(--surface)); border-color:color-mix(in srgb,var(--acc) 28%,transparent); }
+.cell.today { border:1.5px solid var(--acc); }
+.cell .n { font-size:12px; line-height:1; color:var(--text3); }
+.cell.has .n { color:color-mix(in srgb,var(--acctext) var(--mtw),var(--text)); }
+.cell.today .n { color:var(--acc); font-weight:600; }
+.cell .w { font-size:10px; font-weight:600; color:var(--acc); line-height:1.15; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cell .pv { font:italic 9px/1.35 Lora,serif; color:var(--text3); overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+.pips { display:flex; gap:2px; margin-top:auto; }
+.pips i { width:5px; height:5px; border-radius:50%; background:var(--bg3); }
+.pips i.f { background:var(--acc); }
+.count { text-align:center; font-size:11px; color:var(--text3); margin-top:14px; }
+.cell.dim { opacity:.5; cursor:default; }
+
+/* one-liners */
+.ol { padding:12px 14px; background:var(--surface); border:1px solid var(--border); border-radius:14px; margin-bottom:8px; cursor:pointer; }
+.ol .m { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text3); margin-bottom:5px; }
+.ol .m b { color:var(--acc); font-weight:600; font-size:11.5px; margin-left:auto; padding:1px 8px; border-radius:10px; background:color-mix(in srgb,var(--acc) 14%,transparent); }
+.ol p { margin:0; font:italic 15px/1.5 Lora,serif; color:var(--text); }
+.dot { width:6px; height:6px; border-radius:50%; display:inline-block; }
+.olbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:12px; color:var(--text3); }
+.olbar button { border:1px solid var(--border); background:var(--bg2); border-radius:8px; padding:5px 10px; cursor:pointer; font-size:12px; }
+.empty { text-align:center; color:var(--text3); padding:40px 20px; font-size:13px; }
+
+/* entry overlay */
+.entry { position:absolute; inset:0; background:radial-gradient(ellipse at 20% 6%,color-mix(in srgb,var(--acc) 16%,transparent),transparent 50%),var(--bg); display:flex; flex-direction:column; transform:translateY(100%); transition:transform .25s; z-index:5; }
+.entry.open { transform:none; }
+.ehead { display:flex; align-items:center; justify-content:space-between; padding:16px 18px 10px; border-bottom:1px solid var(--border); flex-shrink:0; }
+.ehead .back { border:none; background:none; color:var(--acc); cursor:pointer; font-size:14px; font-weight:500; padding:4px 0; }
+.ehead .st { font-size:11px; color:var(--text3); }
+.ehead .st.err { color:var(--danger); }
+.ehead .save { border:none; background:var(--acc); color:#fff; border-radius:12px; padding:6px 14px; font-size:12px; font-weight:500; cursor:pointer; }
+.ebody { flex:1; overflow-y:auto; position:relative; padding-bottom:70px; }
+.ebody::before { content:""; position:absolute; top:0; bottom:0; left:30px; width:1.5px; background:var(--margin); opacity:.45; pointer-events:none; }
+.edate { padding:20px 24px 4px 48px; font-family:Lora,serif; }
+.edate small { display:block; font-size:11px; color:var(--acc); letter-spacing:.8px; text-transform:uppercase; opacity:.8; }
+.edate h2 { font-size:24px; color:color-mix(in srgb,var(--acctext) var(--mtw),var(--text)); line-height:1.2; }
+.epips { display:flex; gap:6px; padding:10px 24px 2px 48px; align-items:center; font-size:11px; color:var(--text3); }
+.epips i { width:8px; height:8px; border-radius:50%; background:var(--bg3); transition:.2s; }
+.epips i.f { background:var(--acc); }
+.sec { padding:16px 22px 4px 48px; position:relative; z-index:1; }
+.sec .lab { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:6px; }
+.sec .lab b { font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--text2); font-weight:600; }
+.sec .lab span { font-size:10.5px; color:var(--text3); }
+.sec .lab span.warn { color:var(--danger); }
+.sec .lab span.good { color:var(--ok); }
+.prompt { font:italic 12.5px/1.4 Lora,serif; color:var(--text3); margin:0 0 6px; }
+.word { width:100%; border:none; border-bottom:1.5px solid var(--border); background:transparent; font:600 30px/1.3 Lora,serif; padding:2px 0 4px; color:var(--acc); outline:none; letter-spacing:.2px; }
+.word:focus, .sent:focus { border-color:var(--acc); }
+.word::placeholder, .sent::placeholder, .j input::placeholder, .free::placeholder { color:var(--text3); opacity:.7; font-weight:400; }
+.sent { width:100%; border:none; border-bottom:1.5px solid var(--border); background:transparent; font:italic 17px/1.5 Lora,serif; padding:2px 0 6px; resize:none; outline:none; color:var(--jtext); display:block; }
+.j { display:flex; align-items:center; gap:10px; margin-bottom:2px; }
+.j .num { width:20px; height:20px; border-radius:50%; background:color-mix(in srgb,var(--acc) 14%,transparent); color:var(--acc); font-size:11px; font-weight:600; display:grid; place-items:center; flex-shrink:0; }
+.j .num.f { background:var(--acc); color:#fff; }
+.j input { flex:1; border:none; border-bottom:1px solid var(--rule); background:transparent; font:15px/1.4 Lora,serif; padding:7px 0; outline:none; color:var(--jtext); min-width:0; }
+.j input:focus { border-color:var(--acc); }
+.j .x { border:none; background:none; color:var(--text3); cursor:pointer; font-size:16px; padding:2px 4px; }
+.addj { margin:6px 0 0 30px; border:none; background:none; color:var(--acc); font-size:12.5px; cursor:pointer; padding:4px 0; }
+.free { display:block; width:100%; border:none; resize:none; outline:none; background-image:repeating-linear-gradient(var(--rule),var(--rule) 1px,transparent 1px,transparent 32px); background-color:transparent; font:16px/32px Lora,serif; min-height:240px; padding:0; color:var(--jtext); }
+.toast { position:absolute; left:16px; right:16px; bottom:16px; background:var(--text); color:var(--bg); padding:10px 14px; border-radius:12px; font-size:12.5px; opacity:0; transform:translateY(10px); transition:.25s; pointer-events:none; z-index:20; }
+.toast.show { opacity:1; transform:none; }
+.toast.bad { background:var(--danger); color:#fff; }
+
+/* side panels */
+.panel { background:var(--bg); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:14px; }
+.panel h3 { font-size:15px; margin-bottom:4px; }
+.panel p { margin:0 0 10px; color:var(--text2); font-size:12.5px; }
+.tblwrap { overflow:auto; border:1px solid var(--border); border-radius:10px; max-height:300px; }
+table { border-collapse:collapse; width:100%; font-size:12px; }
+th { position:sticky; top:0; background:var(--bg2); text-align:left; padding:6px 10px; font-weight:600; white-space:nowrap; border-bottom:1px solid var(--border); }
+td { padding:5px 10px; border-bottom:1px solid var(--border); vertical-align:top; }
+td.k { font:12px ui-monospace,Menlo,monospace; color:var(--text2); white-space:nowrap; }
+td.v { font-size:12px; word-break:break-word; }
+tr.flash td { background:color-mix(in srgb,var(--accent) 22%,transparent); }
+td.nowrap { white-space:nowrap; max-width:240px; overflow:hidden; text-overflow:ellipsis; }
+code { font:11.5px ui-monospace,Menlo,monospace; background:var(--bg2); padding:1px 5px; border-radius:4px; }
+.q { background:color-mix(in srgb,var(--accent) 14%,var(--bg)); border:1px solid var(--accent); border-radius:12px; padding:12px 14px; font-size:12.5px; }
+.q b.t { display:block; margin-bottom:6px; }
+.q ol { margin:0; padding-left:18px; }
+.q li { margin-bottom:7px; }
+.q li em { color:var(--text2); font-style:normal; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Guide 12 — A structured journal page</h1>
+      <p>Interactive prototype. Tap a day in the phone (try the 24th — today — or the 3rd, an old free-write-only entry). Type in the four sections and watch the right-hand panel: each part is saved as its own field, so the one-liners can be pulled out separately. "Today" is fixed at 24 Nov 2026.</p>
+    </div>
+    <div class="ctl">
+      <button class="chip" id="themeBtn">Toggle dark</button>
+      <button class="chip" id="failBtn">Simulate: saves work</button>
+      <button class="chip" id="resetBtn">Reset sample data</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="phone" id="phone">
+      <div class="hdr"><h2>November</h2><span style="font-size:12px;color:var(--text3)">2026</span></div>
+      <div class="tabs"><span>Mood</span><span>Habits</span><span class="on">Journal</span><span>Weather</span><span>Stats</span></div>
+      <div class="seg2" id="viewSeg"><button data-v="cal" class="on">Calendar</button><button data-v="lines">One-liners</button></div>
+      <div class="scroll" id="main"></div>
+
+      <div class="entry" id="entry" aria-hidden="true">
+        <div class="ehead">
+          <button class="back" id="back">‹ November</button>
+          <span class="st" id="st"></span>
+          <button class="save" id="saveBtn">Done</button>
+        </div>
+        <div class="ebody">
+          <div class="edate"><small>2026</small><h2 id="edate"></h2></div>
+          <div class="epips" id="epips"></div>
+
+          <div class="sec">
+            <div class="lab"><b>One word</b><span id="wordHint">for today</span></div>
+            <input class="word" id="word" maxlength="24" placeholder="e.g. Steady" autocomplete="off" autocapitalize="words" spellcheck="false">
+          </div>
+
+          <div class="sec">
+            <div class="lab"><b>One sentence</b><span id="sentCount">0 / 200</span></div>
+            <textarea class="sent" id="sent" rows="2" maxlength="200" placeholder="If today were a line in a book…"></textarea>
+          </div>
+
+          <div class="sec">
+            <div class="lab"><b>Joy list</b><span id="joyHint"></span></div>
+            <p class="prompt">What brought you joy today? Three to five things, big or tiny.</p>
+            <div id="joys"></div>
+            <button class="addj" id="addj">+ Add another</button>
+          </div>
+
+          <div class="sec">
+            <div class="lab"><b>Free write</b><span id="wc"></span></div>
+            <textarea class="free" id="free" placeholder="What's on your mind today?"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="toast" id="toast"></div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <h3>How it's saved</h3>
+        <p>One day = one row, four separate columns. The row for the open day, live. Only the column you're editing is written (same rule as every other save in the app).</p>
+        <div class="tblwrap"><table id="saved"></table></div>
+      </div>
+
+      <div class="panel">
+        <h3>"One-liners" CSV</h3>
+        <p>What the new export type would download: one row per day that has a sentence. Free-write text is not in this file. Same CSV safety (quoting, formula-injection) as the existing exports.</p>
+        <div class="tblwrap"><table id="csv"></table></div>
+      </div>
+
+      <div class="q">
+        <b class="t">Decisions (settled 2026-11-24)</b>
+        <ol>
+          <li><b>Section names:</b> One word · One sentence · Joy list · Free write.</li>
+          <li><b>Sentence limit:</b> 200 characters, no line breaks.</li>
+          <li><b>One word:</b> strictly one word. No spaces, 24 characters max, hyphens allowed.</li>
+          <li><b>What completes a day:</b> a word, <i>or</i> a sentence, <i>or</i> three joys, <i>or</i> free-write text. Any one is enough. The joy dot lights at three.</li>
+          <li><b>Pulling the sentences out:</b> both: the <b>One-liners</b> view in the Journal tab and a <b>One-liners</b> CSV export.</li>
+          <li><b>Existing exports</b> gain word / sentence / joys columns. Can be re-jiggered later.</li>
+          <li><b>Existing entries:</b> untouched. Everything already written stays in Free write.</li>
+          <li><b>Later (future guide):</b> word-of-the-month view, joy-list roll-up, custom prompt text, optional reminder.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── sample data: Nov 2026, today = 24 ──────────────────────────────────────
+const TODAY = 24, DAYS = 30, FIRST_DOW = new Date(2026, 10, 1).getDay();
+const MOODS = {1:["Happy","#C8A96E"], 2:["Sad","#4A6080"], 3:["Tired","#7AAA8A"], 4:["Meh","#8BADC0"], 5:["Anxious","#607088"], 7:["Loved","#B07A8A"]};
+const SEED = {
+  3:  { moods:[3], text:"Slept badly and moved slowly all day. Soup for dinner, early bed. No big thoughts, just glad it's over." },   // OLD: free write only
+  5:  { moods:[1], word:"Bright", sentence:"Long walk in the cold sun and I finally felt like myself again.", joys:["Coffee with a friend","The walk by the river","A text from my sister"], text:"" },
+  8:  { moods:[4], word:"Flat", sentence:"Nothing was wrong, nothing was right, and I let that be okay.", joys:["A hot shower","Finished my book"], text:"" },
+  9:  { moods:[7,1], word:"Held", sentence:"Dinner with everyone, loud kitchen, full table.", joys:["Mom's soup","The dogs under the table","Laughing till we cried","Dessert first"], text:"Hard to explain how good it felt to be in that room." },
+  12: { moods:[5], word:"Wired", sentence:"Too much coffee, too many tabs, one good conversation to close the day.", joys:["That conversation"], text:"" },
+  14: { moods:[1], word:"Proud", sentence:"Shipped the thing I was scared to ship.", joys:["Shipping it","A friend's reaction","Pasta","A clean desk","Early night"], text:"" },
+  17: { moods:[2], word:"Heavy", sentence:"A grey day I mostly waited out.", joys:["Tea","Rain on the window","My blanket"], text:"" },
+  19: { moods:[3], sentence:"Slow Saturday, nowhere to be.", joys:[], text:"" },
+  21: { moods:[1,7], word:"Grateful", sentence:"Small, ordinary, and exactly enough.", joys:["Fresh sheets","The good bread","Text from Dad"], text:"" },
+  23: { moods:[4], word:"Fine", sentence:"Fine is a fine place to be.", joys:["Quiet morning"], text:"" },
+};
+const clone = o => JSON.parse(JSON.stringify(o));
+let DATA = clone(SEED), openDay = null, view = "cal", failSaves = false, selDay = 9, lastCol = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+const parts = e => e ? [!!e.word, !!e.sentence, (e.joys||[]).length >= 3, !!(e.text && e.text.trim())] : [false,false,false,false];
+const hasAny = e => e && (e.word || e.sentence || (e.joys||[]).length || (e.text && e.text.trim()));
+const dateLong = d => new Date(2026, 10, d).toLocaleDateString("en-US", { weekday:"long", month:"long", day:"numeric" });
+const dateShort = d => new Date(2026, 10, d).toLocaleDateString("en-US", { weekday:"short", month:"short", day:"numeric" });
+const dotsFor = e => (e?.moods||[]).map(id => `<span class="dot" style="background:${MOODS[id][1]}"></span>`).join("");
+
+// ── calendar + one-liners ──────────────────────────────────────────────────
+function renderMain() {
+  $("main").innerHTML = view === "cal" ? calHtml() : linesHtml();
+  $("main").querySelectorAll("[data-day]").forEach(el => el.onclick = () => openEntry(+el.dataset.day));
+  const ex = $("exportBtn"); if (ex) ex.onclick = () => toast(`Downloaded ${linesRows().length} rows ✓`);
+}
+function calHtml() {
+  let h = `<div class="dow">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=>`<div>${d}</div>`).join("")}</div><div class="grid">`;
+  for (let b = 0; b < FIRST_DOW; b++) h += "<div></div>";
+  for (let d = 1; d <= DAYS; d++) {
+    const e = DATA[d], any = hasAny(e), p = parts(e);
+    const label = e?.word || "";
+    const pv = !label ? ((e?.sentence || e?.text || "").trim().replace(/\s+/g," ").slice(0, 40)) : "";
+    h += `<div class="cell ${any?"has":""} ${d===TODAY?"today":""} ${d>TODAY?"dim":""}" ${d>TODAY?"":`data-day="${d}"`}>
+      <div class="n">${d}</div>
+      ${label ? `<div class="w">${esc(label)}</div>` : ""}
+      ${pv ? `<div class="pv">${esc(pv)}</div>` : ""}
+      ${any ? `<div class="pips">${p.map(f=>`<i class="${f?"f":""}"></i>`).join("")}</div>` : ""}
+    </div>`;
+  }
+  const n = Object.values(DATA).filter(hasAny).length;
+  return h + `</div><p class="count">${n} entries this month</p>`;
+}
+function linesRows() {
+  return Object.keys(DATA).map(Number).filter(d => DATA[d].sentence).sort((a,b) => b-a);
+}
+function linesHtml() {
+  const rows = linesRows();
+  if (!rows.length) return `<div class="empty">No one-liners yet this month.<br>Open a day and write one sentence about it.</div>`;
+  return `<div class="olbar"><span>${rows.length} one-liner${rows.length!==1?"s":""} in November</span><button id="exportBtn">Export ›</button></div>` +
+    rows.map(d => `<div class="ol" data-day="${d}">
+      <div class="m"><span>${dateShort(d)}</span>${dotsFor(DATA[d])}${DATA[d].word ? `<b>${esc(DATA[d].word)}</b>` : ""}</div>
+      <p>${esc(DATA[d].sentence)}</p></div>`).join("");
+}
+
+// ── entry page ─────────────────────────────────────────────────────────────
+let saveTimer = null;
+function entry() { return DATA[openDay] || (DATA[openDay] = { moods:[], joys:[], text:"" }); }
+
+function openEntry(d) {
+  openDay = d; selDay = d;
+  const e = DATA[d] || {};
+  $("edate").textContent = dateLong(d);
+  $("word").value = e.word || ""; $("sent").value = e.sentence || ""; $("free").value = e.text || "";
+  joyInputs = (e.joys && e.joys.length ? [...e.joys] : []);
+  while (joyInputs.length < 3) joyInputs.push("");
+  renderJoys(); refreshMeta(); setStatus("");
+  $("entry").classList.add("open"); $("entry").setAttribute("aria-hidden","false");
+  renderSaved(); setTimeout(() => (e.word || e.sentence ? null : $("word").focus()), 280);
+}
+function closeEntry() {
+  clearTimeout(saveTimer); if (pending.size) flush();
+  $("entry").classList.remove("open"); $("entry").setAttribute("aria-hidden","true");
+  openDay = null; renderMain(); renderSaved(); renderCsv();
+}
+$("back").onclick = closeEntry; $("saveBtn").onclick = closeEntry;
+
+let joyInputs = [], pending = new Set();
+function renderJoys() {
+  $("joys").innerHTML = joyInputs.map((v, i) => `<div class="j">
+    <span class="num ${v.trim()?"f":""}">${i+1}</span>
+    <input data-i="${i}" value="${esc(v)}" maxlength="120" placeholder="${["Something small…","Someone, somewhere…","A moment you'd keep…","Anything else?","One more?"][i]}" autocomplete="off">
+    ${i >= 3 ? `<button class="x" data-x="${i}" aria-label="Remove line">×</button>` : ""}</div>`).join("");
+  $("addj").style.display = joyInputs.length >= 5 ? "none" : "";
+  $("joys").querySelectorAll("input").forEach(inp => {
+    inp.oninput = () => { joyInputs[+inp.dataset.i] = inp.value; inp.parentNode.querySelector(".num").classList.toggle("f", !!inp.value.trim()); queue("joys"); };
+    inp.onkeydown = ev => {
+      if (ev.key !== "Enter") return; ev.preventDefault();
+      const i = +inp.dataset.i, next = $("joys").querySelectorAll("input")[i+1];
+      if (next) next.focus();
+      else if (joyInputs.length < 5 && inp.value.trim()) { joyInputs.push(""); renderJoys(); $("joys").querySelectorAll("input")[i+1].focus(); }
+      else $("free").focus();
+    };
+  });
+  $("joys").querySelectorAll("[data-x]").forEach(b => b.onclick = () => { joyInputs.splice(+b.dataset.x, 1); renderJoys(); queue("joys"); });
+}
+$("addj").onclick = () => { if (joyInputs.length < 5) { joyInputs.push(""); renderJoys(); $("joys").querySelectorAll("input")[joyInputs.length-1].focus(); } };
+
+$("word").oninput = ev => {
+  const raw = ev.target.value, clean = raw.replace(/\s+/g, "");
+  if (clean !== raw) { ev.target.value = clean; $("wordHint").textContent = "just one word — no spaces"; $("wordHint").className = "warn"; }
+  else { $("wordHint").textContent = "for today"; $("wordHint").className = ""; }
+  queue("word");
+};
+$("sent").oninput = ev => { ev.target.value = ev.target.value.replace(/\n/g, " "); queue("sentence"); };
+$("sent").onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); $("joys").querySelector("input")?.focus(); } };
+$("free").oninput = () => queue("text");
+
+function queue(col) { pending.add(col); setStatus("Saving…"); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 700); refreshMeta(); }
+function flush() {
+  const e = entry(), cols = [...pending]; pending.clear();
+  if (failSaves) { setStatus("Not saved", true); toast("Couldn't save your journal entry. Keep this page open and we'll retry on your next edit.", true); return; }
+  for (const c of cols) {
+    if (c === "word")     e.word = $("word").value.trim() || undefined;
+    if (c === "sentence") e.sentence = $("sent").value.trim() || undefined;
+    if (c === "joys")     e.joys = joyInputs.map(s => s.trim()).filter(Boolean);
+    if (c === "text")     e.text = $("free").value;
+    lastCol = c;
+  }
+  setStatus("Saved ✓"); renderSaved(true); renderCsv();
+}
+function setStatus(t, bad) { $("st").textContent = t; $("st").className = "st" + (bad ? " err" : ""); }
+function refreshMeta() {
+  const s = $("sent").value.length; $("sentCount").textContent = `${s} / 200`; $("sentCount").className = s >= 180 ? "warn" : "";
+  const filled = joyInputs.filter(v => v.trim()).length;
+  $("joyHint").textContent = filled >= 5 ? "full list ✓" : filled >= 3 ? `${filled} of 5 ✓` : `${filled} of 3 to start`;
+  $("joyHint").className = filled >= 3 ? "good" : "";
+  const t = $("free").value.trim(), n = t ? t.split(/\s+/).length : 0;
+  $("wc").textContent = n ? `${n} word${n!==1?"s":""}` : "";
+  const f = [!!$("word").value.trim(), !!$("sent").value.trim(), filled >= 3, !!t];
+  $("epips").innerHTML = f.map(x => `<i class="${x?"f":""}"></i>`).join("") + `<span style="margin-left:4px">${f.filter(Boolean).length} of 4</span>`;
+}
+
+// ── right-hand panels ──────────────────────────────────────────────────────
+function renderSaved(flash) {
+  const d = openDay || selDay, e = DATA[d] || {};
+  const row = (k, col, v) => `<tr class="${flash && lastCol === col ? "flash" : ""}"><td class="k">${k}</td><td class="v">${v}</td></tr>`;
+  const na = `<span style="color:var(--text3)">null</span>`;
+  $("saved").innerHTML = `<tr><th colspan="2">entries row · ${d} Nov 2026</th></tr>` +
+    row("journal_word", "word", e.word ? esc(e.word) : na) +
+    row("journal_sentence", "sentence", e.sentence ? esc(e.sentence) : na) +
+    row("journal_joys", "joys", `<code>${esc(JSON.stringify(e.joys || []))}</code>`) +
+    row("journal_text", "text", e.text && e.text.trim() ? esc(e.text.slice(0,90)) + (e.text.length>90?"…":"") : na) +
+    `<tr><td class="k">moods, habits, sleep_hours</td><td class="v" style="color:var(--text3)">untouched by journal saves</td></tr>`;
+}
+function renderCsv() {
+  const rows = linesRows().reverse();
+  $("csv").innerHTML = `<tr><th>date</th><th>word</th><th>sentence</th><th>moods</th></tr>` +
+    (rows.length ? rows.map(d => `<tr><td class="nowrap">2026-11-${String(d).padStart(2,"0")}</td><td class="nowrap">${esc(DATA[d].word||"")}</td><td>${esc(DATA[d].sentence)}</td><td class="nowrap">${esc((DATA[d].moods||[]).map(i=>MOODS[i][0]).join("; "))}</td></tr>`).join("")
+      : `<tr><td colspan="4" style="color:var(--text3)">No sentences yet.</td></tr>`);
+}
+
+// ── chrome ─────────────────────────────────────────────────────────────────
+let toastT; function toast(msg, bad) { const t = $("toast"); t.textContent = msg; t.className = "toast show" + (bad ? " bad" : ""); clearTimeout(toastT); toastT = setTimeout(() => t.className = "toast", 2600); }
+$("viewSeg").querySelectorAll("button").forEach(b => b.onclick = () => {
+  view = b.dataset.v; $("viewSeg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); renderMain();
+});
+$("themeBtn").onclick = () => {
+  const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  r.dataset.theme = dark ? "light" : "dark";
+};
+$("failBtn").onclick = () => { failSaves = !failSaves; $("failBtn").textContent = failSaves ? "Simulate: saves FAIL" : "Simulate: saves work"; $("failBtn").classList.toggle("on", failSaves); };
+$("resetBtn").onclick = () => { DATA = clone(SEED); if (openDay) closeEntry(); renderMain(); renderSaved(); renderCsv(); };
+
+renderMain(); renderSaved(); renderCsv();
+</script>
+</body>
+</html>

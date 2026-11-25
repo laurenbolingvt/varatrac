@@ -137,6 +137,7 @@ export default function App() {
           <JournalTab
             month={month} monthIdx={monthIdx} year={year}
             journalData={entries.journalData} moodData={entries.moodData}
+            wordData={entries.wordData} sentenceData={entries.sentenceData} joyData={entries.joyData}
             userMoods={userMoods}
             onOpenEntry={setOpenEntry}
           />
@@ -169,10 +170,14 @@ export default function App() {
         <JournalEntry
           day={openEntry} monthIdx={monthIdx} year={year} month={month}
           text={entries.journalData[openEntry] || ""}
+          word={entries.wordData[openEntry] || ""}
+          sentence={entries.sentenceData[openEntry] || ""}
+          joys={entries.joyData[openEntry] || []}
           moodData={entries.moodData} habitData={entries.habitData}
           userMoods={userMoods}
           userHabits={userHabits}
           onSave={text => entries.updateJournal(openEntry, text)}
+          onSavePart={(part, value) => entries.updateJournalPart(openEntry, part, value)}
           onBack={() => setOpenEntry(null)}
           dayData={{ weather_report: entries.weatherData[openEntry] || null }}
           onOpenWeather={() => {
