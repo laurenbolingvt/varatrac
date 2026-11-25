@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { resolveMoodColor } from "./shapes/index.jsx";
+import ExportSheet from "./ExportSheet.jsx";
 
 // ── SleepScatter ──────────────────────────────────────────────────────────────
 function SleepScatter({ month, sleepData }) {
@@ -60,6 +62,7 @@ function SleepScatter({ month, sleepData }) {
 //   sleepData            — { [day]: number }
 //   userMoods            — [{ mood_id, name, color }] from Supabase
 export default function StatsTab({ month, moodData, habitData, sleepData, userMoods, habits }) {
+  const [exportOpen, setExportOpen] = useState(false);
   // Build mood counts keyed by mood_id
   const counts = {};
   userMoods.forEach(m => { counts[m.mood_id] = 0; });
@@ -146,6 +149,20 @@ Object.values(habitData).forEach(hs =>
           </div>
         );
       })}
+
+      {/* Export */}
+      <div style={{ borderTop: "1px solid var(--vt-border)", marginTop: "28px", paddingTop: "16px" }}>
+        <button onClick={() => setExportOpen(true)} style={{
+          width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px",
+          padding: "12px 14px", borderRadius: "12px", border: "1.5px solid var(--vt-border)",
+          background: "var(--vt-bg-secondary)", color: "var(--vt-text-primary)", cursor: "pointer",
+          fontFamily: "'DM Sans', sans-serif", textAlign: "left",
+        }}>
+          <span style={{ fontSize: "13px", fontWeight: 600 }}>Export data</span>
+          <span style={{ fontSize: "11px", color: "var(--vt-text-tertiary)" }}>CSV for a spreadsheet or your therapist ›</span>
+        </button>
+      </div>
+      {exportOpen && <ExportSheet accent={month.accent} onClose={() => setExportOpen(false)} />}
     </div>
   );
 }

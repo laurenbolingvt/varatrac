@@ -9,7 +9,7 @@ vi.mock("@supabase/supabase-js", () => ({
     // Paged query builder: .select().order()...range(from,to) -> next page for that table.
     from: (table) => {
       const chain = {
-        select: () => chain, order: () => chain,
+        select: () => chain, order: () => chain, gte: () => chain, lte: () => chain,
         range: (from, to) => {
           h.calls.push({ table, from, to });
           if (h.failTable === table) return Promise.resolve({ data: null, error: { message: "boom" } });

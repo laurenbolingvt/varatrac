@@ -52,10 +52,11 @@ export async function upsertDay(userId, year, month, day, fields) {
 // silently truncated.
 const PAGE = 1000;
 
-async function fetchAll(table, orderCols) {
+// `refine(query)` lets callers add filters while keeping the 1,000-row paging.
+async function fetchAll(table, orderCols, refine = q => q) {
   const rows = [];
   for (let from = 0; ; from += PAGE) {
-    let q = supabase.from(table).select("*");
+    let q = refine(supabase.from(table).select("*"));
     for (const c of orderCols) q = q.order(c, { ascending: true });
     const { data, error } = await q.range(from, from + PAGE - 1);
     if (error) return { error };
@@ -86,9 +87,34 @@ export async function exportAllData() {
   };
 }
 
+// Entries between two dates, inclusive. `from` / `to` are local Date objects.
+// Dates are stored as int year/month/day, so we narrow by year in SQL and trim
+// to the exact range in JS. entries.month is 1-based; Date.getMonth() is 0-based.
+export async function fetchEntriesInRange(from, to) {
+  const res = await fetchAll("entries", ["year", "month", "day"],
+    q => q.gte("year", from.getFullYear()).lte("year", to.getFullYear()));
+  if (res.error) { console.error("fetchEntriesInRange:", res.error); return { error: res.error }; }
+  const key = e => e.year * 10000 + e.month * 100 + e.day;
+  const lo = key({ year: from.getFullYear(), month: from.getMonth() + 1, day: from.getDate() });
+  const hi = key({ year: to.getFullYear(),   month: to.getMonth() + 1,   day: to.getDate() });
+  return { entries: res.rows.filter(e => key(e) >= lo && key(e) <= hi) };
+}
+
+// Every mood and habit ever defined, including soft-deleted ones, so history
+// keeps its names. (App state deliberately hides deleted ones.)
+export async function fetchDefinitions() {
+  const [moods, habits] = await Promise.all([
+    fetchAll("user_moods",  ["sort_order"]),
+    fetchAll("user_habits", ["sort_order"]),
+  ]);
+  const failed = [moods, habits].find(r => r.error);
+  if (failed) { console.error("fetchDefinitions:", failed.error); return { error: failed.error }; }
+  return { moods: moods.rows, habits: habits.rows };
+}
+
 // Spreadsheet formulas in user text ("=HYPERLINK(…)") would execute when the CSV
 // is opened in Excel/Sheets, so cells starting with = + - @ are neutralised.
-function csvCell(value) {
+export function csvCell(value) {
   let s = value == null ? "" : String(value);
   if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;

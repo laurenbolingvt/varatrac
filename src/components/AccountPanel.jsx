@@ -62,14 +62,14 @@ export default function AccountPanel({ user, onClose }) {
 
         <h3 style={{ fontSize: "13px", fontWeight: 600, margin: "0 0 6px" }}>Export your data</h3>
         <p style={{ fontSize: "12px", color: "var(--vt-text-secondary)", margin: "0 0 12px", lineHeight: 1.5 }}>
-          Download everything you've logged. JSON is the complete backup; CSV opens in a spreadsheet.
+          Full backup of everything you've logged, all dates, no options. Want to pick a date range or what's included? Use Export data in the Stats tab.
         </p>
         <div style={{ display: "flex", gap: "8px", marginBottom: "26px" }}>
           <button style={btn({ flex: 1 })} disabled={!!busy} onClick={() => handleExport("json")}>
-            {busy === "json" ? "Preparing…" : "Download JSON"}
+            {busy === "json" ? "Preparing…" : "Download JSON (full backup)"}
           </button>
           <button style={btn({ flex: 1 })} disabled={!!busy} onClick={() => handleExport("csv")}>
-            {busy === "csv" ? "Preparing…" : "Download CSV"}
+            {busy === "csv" ? "Preparing…" : "Download CSV (full backup)"}
           </button>
         </div>
 
