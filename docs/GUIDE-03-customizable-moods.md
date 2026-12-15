@@ -20,7 +20,7 @@ This guide also included a full **refactor of App.jsx into a component folder st
 Before writing any code, confirm all of the following in your terminal:
 
 ```bash
-cd /Users/you/Documents/mood-tracker-app
+cd ~/projects/mood-tracker
 npm run dev          # should start clean on localhost:5173
 git status           # should be clean (no uncommitted changes)
 git log --oneline -3 # Guide 02 commit should be at the top

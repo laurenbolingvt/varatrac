@@ -13,7 +13,7 @@
 Before touching anything, run this in the VS Code terminal to see every occurrence:
 
 ```bash
-grep -n "YEAR" /Users/you/Documents/mood-tracker-app/src/App.jsx
+grep -n "YEAR" ~/projects/mood-tracker/src/App.jsx
 ```
 
 You should see: the constant declaration, references in `loadMonth`, references in `upsertDay`, and `today.getFullYear() === year` comparisons inside child components (`MoodTab`, `HabitsTab`). Note which child components reference `year` — you'll need to pass it as a prop to each one.
@@ -96,7 +96,7 @@ function HabitsTab({ month, monthIdx, year, habitData, sleepData, toggleHabit, u
 
 After making these changes, run:
 ```bash
-grep -n "year" /Users/you/Documents/mood-tracker-app/src/App.jsx
+grep -n "year" ~/projects/mood-tracker/src/App.jsx
 ```
 Scan the results for any child component function that references `year` without receiving
 it as a prop. Fix any you find before continuing.
@@ -148,7 +148,7 @@ npm run dev
 ## Step 8: Commit and push
 
 ```bash
-cd /Users/you/Documents/mood-tracker-app
+cd ~/projects/mood-tracker
 git add .
 git commit -m "Guide 02: Year navigation — replace hardcoded YEAR with state, add year nav UI"
 git push

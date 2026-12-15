@@ -46,7 +46,7 @@ A personal project for myself and my close friends. The app is multi-user by des
 
 - **Production app:** `https://your-app.vercel.app`
 - **GitHub repo:** `https://github.com/laurenbolingvt/varatrac`
-- **Supabase project:** `your-project-ref.supabase.co`
+- **Supabase project:** `YOUR-PROJECT-REF.supabase.co`
 - **Local dev:** `http://localhost:5173` (via `npm run dev`)
-- **Local project path:** `/Users/you/Documents/mood-tracker-app`
+- **Local project path:** `~/projects/mood-tracker`
 

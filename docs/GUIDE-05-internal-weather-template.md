@@ -56,9 +56,9 @@ That's it. The column accepts whatever JSON object the app sends — no further 
 Pure JS, no React. Run as one bash block:
 
 ```bash
-mkdir -p /Users/you/Documents/mood-tracker-app/src/data
+mkdir -p ~/projects/mood-tracker/src/data
 
-cat > /Users/you/Documents/mood-tracker-app/src/data/weatherContent.js << 'EOF'
+cat > ~/projects/mood-tracker/src/data/weatherContent.js << 'EOF'
 // weatherContent.js — all Internal Weather content, date-seeding, and template engine.
 // No React imports. Safe to import anywhere.
 
@@ -772,7 +772,7 @@ EOF
 ## Step 3 — Create `src/components/WeatherTab.jsx`
 
 ```bash
-cat > /Users/you/Documents/mood-tracker-app/src/components/WeatherTab.jsx << 'EOF'
+cat > ~/projects/mood-tracker/src/components/WeatherTab.jsx << 'EOF'
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { buildDaySlots, assembleReport } from "../data/weatherContent";
 
@@ -1151,7 +1151,7 @@ EOF
 Add `weather_report` to the select and extract it in the loop:
 
 ```bash
-cat > /Users/you/Documents/mood-tracker-app/src/supabase.js << 'EOF'
+cat > ~/projects/mood-tracker/src/supabase.js << 'EOF'
 import { createClient } from "@supabase/supabase-js";
 
 export const supabase = createClient(
@@ -1314,7 +1314,7 @@ function JournalEntry({ day, monthIdx, year, month, text, onSave, onBack, moodDa
 ## Step 7 — Push and Verify
 
 ```bash
-cd /Users/you/Documents/mood-tracker-app
+cd ~/projects/mood-tracker
 git add .
 git commit -m "Guide 05: Internal Weather template tier — WeatherTab, weatherContent, date-seeded rotation, rare 7th slot, Redo confirmation, journal strip"
 git push

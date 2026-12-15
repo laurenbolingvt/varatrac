@@ -56,7 +56,7 @@ open -e .env.local
 
 Your `.env.local` should look exactly like this:
 ```
-VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+VITE_SUPABASE_URL=https://YOUR-PROJECT-REF.supabase.co
 VITE_SUPABASE_ANON_KEY=eyJ...your full anon public key...
 ```
 
@@ -128,7 +128,7 @@ If your git email doesn't match your GitHub account, Vercel blocks the deploymen
 
 ```bash
 git config --global user.name "laurenbolingvt"
-git config --global user.email "267480712+laurenbolingvt@users.noreply.github.com"
+git config --global user.email "you@example.com"
 ```
 
 ### Push
@@ -156,7 +156,7 @@ Vercel auto-deploys within ~60 seconds.
 | White screen on load | `.env.local` missing or broken | Create/fix the file, restart `npm run dev` |
 | Wrong Supabase key type | `sb_secret_` key used instead of `eyJ...` anon key | Get anon public key from Supabase → Settings → API |
 | "Forbidden use of secret API key in browser" | Shows on login screen when secret key is present | Replace with anon public key in both `.env.local` and Vercel |
-| Git email mismatch | Vercel blocked deployment | `git config --global user.email "267480712+laurenbolingvt@users.noreply.github.com"` |
+| Git email mismatch | Vercel blocked deployment | `git config --global user.email "you@example.com"` |
 | `.env.local` is a hidden file | Not visible in Finder | `Cmd+Shift+.` in Finder, or `open -e .env.local` in terminal |
 
 ---

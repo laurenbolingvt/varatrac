@@ -48,7 +48,7 @@ The `weather_report` jsonb column (added in Guide 05) is extended with three new
 ### 1A — Create `vercel.json` at the project root
 
 ```bash
-cat > /Users/you/Documents/mood-tracker-app/vercel.json << 'EOF'
+cat > ~/projects/mood-tracker/vercel.json << 'EOF'
 {
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/$1" }
@@ -60,13 +60,13 @@ EOF
 ### 1B — Create the `api/` directory
 
 ```bash
-mkdir -p /Users/you/Documents/mood-tracker-app/api
+mkdir -p ~/projects/mood-tracker/api
 ```
 
 ### 1C — Update `vite.config.js` with a dev proxy (optional — only needed for `vercel dev`)
 
 ```bash
-cat > /Users/you/Documents/mood-tracker-app/vite.config.js << 'EOF'
+cat > ~/projects/mood-tracker/vite.config.js << 'EOF'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -106,7 +106,7 @@ In the Vercel dashboard, add the Anthropic API key **before** deploying:
 ## Part 3 — Serverless Function
 
 ```bash
-cat > /Users/you/Documents/mood-tracker-app/api/weather.js << 'EOF'
+cat > ~/projects/mood-tracker/api/weather.js << 'EOF'
 export const config = {
   runtime: 'edge',
 }
@@ -232,7 +232,7 @@ Full replacement. Preserves the entire Guide 05 question UI and layers AI genera
 - `◦ template` badge removed from report card
 
 ```bash
-cat > /Users/you/Documents/mood-tracker-app/src/components/WeatherTab.jsx << 'EOF'
+cat > ~/projects/mood-tracker/src/components/WeatherTab.jsx << 'EOF'
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { buildDaySlots } from "../data/weatherContent";
 
@@ -789,7 +789,7 @@ The `?? currentUser.id` fallback handles both possible auth object shapes safely
 ## Part 7 — Deploy
 
 ```bash
-cd /Users/you/Documents/mood-tracker-app
+cd ~/projects/mood-tracker
 
 git add api/weather.js vercel.json vite.config.js \
         src/components/WeatherTab.jsx \
